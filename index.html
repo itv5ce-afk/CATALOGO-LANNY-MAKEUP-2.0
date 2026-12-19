@@ -44,12 +44,31 @@ h1,h2,h3,.serif{font-family:'Cormorant Garamond',Georgia,serif;font-weight:600}
 @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 
-/* Splash */
+/* Splash: pulsa até os conteúdos carregarem */
+body:has(#splash-screen:not(.hidden)){overflow:hidden}
 #splash-screen{position:fixed;inset:0;z-index:999;background:linear-gradient(150deg,#211713,#3a2721);
-  display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;transition:opacity .5s}
+  display:flex;justify-content:center;align-items:center;transition:opacity .55s ease}
+#splash-screen::before{content:"";position:absolute;width:min(78vw,460px);aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle,rgba(227,188,99,.22),rgba(227,188,99,0) 68%);
+  animation:splash-halo 1.5s ease-in-out infinite}
 #splash-screen.hidden{opacity:0;pointer-events:none}
-.splash-title{font-family:'Cormorant Garamond',serif;font-size:clamp(2.6rem,9vw,4rem);letter-spacing:3px;color:#e3bc63}
+.splash-inner{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;
+  text-align:center;padding:0 20px;animation:splash-pulse 1.5s ease-in-out infinite;will-change:transform,opacity}
+.splash-title{font-family:'Cormorant Garamond',serif;font-size:clamp(2.6rem,9vw,4rem);letter-spacing:3px;color:#e3bc63;
+  animation:splash-glow 1.5s ease-in-out infinite}
 .splash-sub{font-size:.72rem;text-transform:uppercase;letter-spacing:6px;color:rgba(255,255,255,.65)}
+.splash-line{width:64px;height:2px;border-radius:2px;background:#e3bc63;margin-top:14px;
+  animation:splash-line 1.5s ease-in-out infinite}
+.splash-loading{margin-top:16px;font-size:.72rem;font-weight:600;text-transform:uppercase;
+  letter-spacing:4px;color:rgba(255,255,255,.75)}
+.splash-loading i{font-style:normal;animation:splash-dot 1.5s ease-in-out infinite}
+.splash-loading i:nth-child(2){animation-delay:.22s}
+.splash-loading i:nth-child(3){animation-delay:.44s}
+@keyframes splash-pulse{0%,100%{transform:scale(1);opacity:.8}50%{transform:scale(1.06);opacity:1}}
+@keyframes splash-glow{0%,100%{text-shadow:0 0 0 rgba(227,188,99,0)}50%{text-shadow:0 0 26px rgba(227,188,99,.55)}}
+@keyframes splash-halo{0%,100%{transform:scale(.82);opacity:.45}50%{transform:scale(1.08);opacity:1}}
+@keyframes splash-line{0%,100%{transform:scaleX(.55);opacity:.45}50%{transform:scaleX(1);opacity:1}}
+@keyframes splash-dot{0%,100%{opacity:.2}50%{opacity:1}}
 #offline-bar{display:none;position:sticky;top:0;z-index:50;background:var(--danger);color:#fff;
   text-align:center;font-size:.85rem;font-weight:600;padding:9px 14px}
 #offline-bar.show{display:block}
@@ -292,9 +311,13 @@ h1,h2,h3,.serif{font-family:'Cormorant Garamond',Georgia,serif;font-weight:600}
 </head>
 <body>
 
-<div id="splash-screen" aria-hidden="true">
-  <div class="splash-title">Lanny Stilit</div>
-  <div class="splash-sub">Make-up &amp; Hair Stylist</div>
+<div id="splash-screen" role="status" aria-label="Carregando o catálogo">
+  <div class="splash-inner" aria-hidden="true">
+    <div class="splash-title">Lanny Stilit</div>
+    <div class="splash-sub">Make-up &amp; Hair Stylist</div>
+    <div class="splash-line"></div>
+    <div class="splash-loading">Carregando<i>.</i><i>.</i><i>.</i></div>
+  </div>
 </div>
 <div id="offline-bar" role="alert">Sem conexão com a internet. Verifique sua rede e tente de novo.</div>
 
@@ -639,6 +662,11 @@ var companyData = { img: "https://images.unsplash.com/photo-1534528741775-53994a
 var currentUser = null;
 var catalogSearch = "", agendaFilter = "all", agendaSearch = "";
 var publicUnsubs = [], privateUnsubs = [], privateFirstSnapshot = true, publicLoaded = false;
+/* Intro pulsando: só sai quando maquiagem, cabelo e empresa carregarem */
+var publicParts = { makeup: false, hair: false, company: false };
+var splashStartedAt = Date.now(), splashGone = false;
+var splashHideTimer = null, splashSafetyTimer = null;
+var SPLASH_MIN_MS = 1200, SPLASH_MAX_MS = 12000;
 var PLACEHOLDER_IMG = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="680"><rect width="100%" height="100%" fill="#f4ece6"/><text x="50%" y="50%" font-family="Georgia,serif" font-size="44" fill="#a97a1e" text-anchor="middle">Lanny Stilit</text></svg>');
 
@@ -952,16 +980,56 @@ function applyCompany(data){
 }
 function catalogError(){
   var html = '<div class="empty">Não foi possível carregar o catálogo agora.<br><br>' +
-    '<button type="button" class="mini-btn btn-confirm" onclick="loadPublicData()">Tentar de novo</button></div>';
+    '<button type="button" class="mini-btn btn-confirm" onclick="retryLoadCatalog()">Tentar de novo</button></div>';
   if (!listMakeup.length) $("makeup-grid").innerHTML = html;
   if (!listHair.length) $("hair-grid").innerHTML = html;
 }
 function hideSplash(){
   var splash = $("splash-screen");
-  if (splash && !splash.classList.contains("hidden")){
-    splash.classList.add("hidden");
-    setTimeout(function(){ splash.style.display = "none"; }, 550);
+  if (!splash || splashGone) return;
+  /* Tempo mínimo para a pulsação ser percebida, mesmo com cache rápido */
+  var wait = SPLASH_MIN_MS - (Date.now() - splashStartedAt);
+  if (wait > 0){
+    if (!splashHideTimer) splashHideTimer = setTimeout(function(){
+      splashHideTimer = null; hideSplash(); }, wait);
+    return;
   }
+  splashGone = true;
+  clearTimeout(splashSafetyTimer); splashSafetyTimer = null;
+  splash.classList.add("hidden");
+  setTimeout(function(){ splash.style.display = "none"; }, 600);
+}
+function showSplash(){
+  var splash = $("splash-screen");
+  if (!splash) return;
+  splashGone = false;
+  splashStartedAt = Date.now();
+  clearTimeout(splashHideTimer); splashHideTimer = null;
+  splash.style.display = "flex";
+  void splash.offsetWidth; /* reinicia o fade-in */
+  splash.classList.remove("hidden");
+  armSplashSafety();
+}
+/* Rede travada não prende a cliente na intro: libera e mostra "Tentar de novo" */
+function armSplashSafety(){
+  clearTimeout(splashSafetyTimer);
+  splashSafetyTimer = setTimeout(function(){
+    splashSafetyTimer = null;
+    if (!publicLoaded) catalogError();
+    hideSplash();
+  }, SPLASH_MAX_MS);
+}
+/* A intro só sai depois que os três conteúdos chegam do Firebase */
+function markPublicPart(part){
+  publicParts[part] = true;
+  if (publicParts.makeup && publicParts.hair && publicParts.company){
+    publicLoaded = true;
+    hideSplash();
+  }
+}
+function retryLoadCatalog(){
+  showSplash();
+  loadPublicData();
 }
 async function loadPublicData(){
   if (!db){ catalogError(); hideSplash(); return; }
@@ -976,6 +1044,7 @@ async function loadPublicData(){
     listHair = sortPosts(listHair);
     var companySnapshot = await db.collection("company").doc("profile").get();
     if (companySnapshot.exists) applyCompany(companySnapshot.data());
+    publicParts = { makeup: true, hair: true, company: true };
     publicLoaded = true;
     renderCatalogs();
     if (currentUser){ renderManagerList("manager-makeup-list", listMakeup, "make");
@@ -989,22 +1058,23 @@ function startPublicListeners(){
     publicUnsubs.push(db.collection("makeup").onSnapshot(function(snap){
       listMakeup = []; snap.forEach(function(doc){
         listMakeup.push(Object.assign({ id: doc.id }, normalizeImages(doc.data()))); });
-      listMakeup = sortPosts(listMakeup); publicLoaded = true;
+      listMakeup = sortPosts(listMakeup);
       renderMainGrid("makeup-grid", listMakeup);
       if (currentUser) renderManagerList("manager-makeup-list", listMakeup, "make");
-      hideSplash();
+      markPublicPart("makeup");
     }, function(e){ console.error(e); publicUnsubs = []; loadPublicData(); }));
     publicUnsubs.push(db.collection("hair").onSnapshot(function(snap){
       listHair = []; snap.forEach(function(doc){
         listHair.push(Object.assign({ id: doc.id }, normalizeImages(doc.data()))); });
-      listHair = sortPosts(listHair); publicLoaded = true;
+      listHair = sortPosts(listHair);
       renderMainGrid("hair-grid", listHair);
       if (currentUser) renderManagerList("manager-hair-list", listHair, "hair");
-      hideSplash();
-    }, function(e){ console.error(e); }));
+      markPublicPart("hair");
+    }, function(e){ console.error(e); markPublicPart("hair"); }));
     publicUnsubs.push(db.collection("company").doc("profile").onSnapshot(function(doc){
       if (doc.exists) applyCompany(doc.data());
-    }, function(e){ console.error(e); }));
+      markPublicPart("company");
+    }, function(e){ console.error(e); markPublicPart("company"); }));
   } catch (e){ console.error(e); publicUnsubs = []; loadPublicData(); }
 }
 
@@ -1884,8 +1954,8 @@ window.addEventListener("online", function(){ updateOfflineBar(); toast("Conexã
 window.addEventListener("offline", updateOfflineBar);
 
 document.addEventListener("DOMContentLoaded", function(){
-  /* Splash sai quando o catálogo carrega (no máximo em 2,5s) */
-  setTimeout(hideSplash, 2500);
+  /* Intro pulsando até os conteúdos carregarem (segurança: no máximo 12s) */
+  armSplashSafety();
   $("drawer-overlay").addEventListener("click", closeSettingsMenu);
   toggleFixedButtonsVisibility(true);
   if ($("finance-month-filter")) $("finance-month-filter").value = currentMonthLocal();
