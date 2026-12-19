@@ -395,7 +395,7 @@ body:has(#splash-screen:not(.hidden)){overflow:hidden}
       </div>
       <div class="form-group"><label for="booking-desc">Descrição</label><textarea id="booking-desc" rows="3" placeholder="Qual serviço você deseja?"></textarea></div>
       <button type="submit" class="save-btn" id="booking-submit-btn">Agendar</button>
-      <p class="field-hint" style="text-align:center;margin-top:10px">Ao agendar, você poderá avisar a Lanny no WhatsApp para confirmar.</p>
+      <p class="field-hint" style="text-align:center;margin-top:10px">Ao finalizar o agendamento, o WhatsApp abrirá automaticamente com a mensagem pronta para enviar à Lanny.</p>
     </form>
   </div>
 </div>
@@ -1453,8 +1453,29 @@ async function processBooking(){
   var newBooking = { name: name, date: date, time: time, phone: phone, type: type,
     address: address, neighborhood: neighborhood, desc: desc, valor: null,
     status: "active", createdAt: new Date(), cashbackPercent: 0, cashbackAmount: 0 };
+  var local = type === "home" ? "A domicílio — " + address + ", " + neighborhood : "No estúdio";
+  var msg = "Olá Lanny, acabei de fazer um Agendamento no App!!\n" +
+    "http://da.gd/LS\n" +
+    "Nome: " + name + "\nData: " + dateBR(date) + " às " + time + "\nLocal: " + local +
+    (desc ? "\nDescrição: " + desc : "");
+  var waLink = "https://wa.me/558599415246?text=" + encodeURIComponent(msg);
   var btn = $("booking-submit-btn");
   setBusy(btn, true, "Agendando...");
+  /* Abre a janela do WhatsApp ainda no toque em "Agendar" (antes de
+     salvar), porque abrir depois da espera do Firebase é bloqueado
+     como pop-up pelo navegador do celular. Ela só recebe o link da
+     mensagem depois que o agendamento é salvo com sucesso; se salvar
+     falhar, a janela é fechada e nenhuma mensagem é enviada. */
+  var waWindow = null;
+  try { waWindow = window.open("", "_blank"); } catch (e) { waWindow = null; }
+  if (waWindow){
+    try {
+      waWindow.document.write("<title>Agendamento</title>" +
+        "<p style='font-family:sans-serif;text-align:center;margin-top:40vh'>" +
+        "Finalizando seu agendamento...<br>Abrindo o WhatsApp em seguida.</p>");
+      waWindow.document.close();
+    } catch (e) { /* janela em branco até o redirecionamento */ }
+  }
   try {
     var docRef = await db.collection("appointments").add(newBooking);
     if (currentUser && !listAppointments.some(function(a){ return a.id === docRef.id; })){
@@ -1464,6 +1485,7 @@ async function processBooking(){
     }
   } catch (e){
     console.error(e); setBusy(btn, false);
+    if (waWindow && !waWindow.closed) waWindow.close();
     toast("Não foi possível agendar. Verifique a internet e tente de novo."); return;
   }
   setBusy(btn, false);
@@ -1471,18 +1493,21 @@ async function processBooking(){
     .forEach(function(id){ $(id).value = ""; });
   $("booking-type").value = "studio";
   $("delivery-fields").style.display = "none";
-  /* Confirmação na tela com botão de WhatsApp: abrir a janela sozinho
-     depois de salvar era bloqueado pelo navegador do celular. */
-  var local = type === "home" ? "A domicílio — " + address + ", " + neighborhood : "No estúdio";
+  /* Confirmação na tela fica como reserva, caso o navegador bloqueie
+     a abertura automática do WhatsApp. */
   $("booking-success-text").textContent =
     name + ", seu pedido foi registrado para " + dateBR(date) + " às " + time + ".\n" + local +
-    "\n\nToque em \"Avisar no WhatsApp\" para a Lanny confirmar seu horário.";
-  var msg = "Olá Lanny, acabei de fazer um Agendamento no App!!\n" +
-    "Nome: " + name + "\nData: " + dateBR(date) + " às " + time + "\nLocal: " + local +
-    (desc ? "\nDescrição: " + desc : "");
-  $("booking-success-wa").href =
-    "https://wa.me/558599415246?text=" + encodeURIComponent(msg);
+    "\n\nO WhatsApp foi aberto automaticamente com a mensagem pronta: é só tocar em enviar para a Lanny confirmar seu horário." +
+    "\nSe o WhatsApp não abrir, toque em \"Avisar no WhatsApp\".";
+  $("booking-success-wa").href = waLink;
   $("booking-success-modal").style.display = "flex";
+  /* Envio automático: leva a janela já aberta direto para a conversa
+     da Lanny com a mensagem preenchida. */
+  if (waWindow && !waWindow.closed){
+    waWindow.location.href = waLink;
+  } else {
+    try { window.open(waLink, "_blank"); } catch (e) { /* fica o botão da confirmação */ }
+  }
 }
 function closeBookingSuccess(){
   $("booking-success-modal").style.display = "none";
