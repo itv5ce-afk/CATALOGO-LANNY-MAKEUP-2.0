@@ -1,261 +1,623 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <link rel="icon" type="image/png" href="favicon.png"><link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎨</text></svg>">
-    <title>Lanny Stilit</title>
-    <!-- Google Fonts para sofisticação e Ícones -->
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Montserrat:wght@300;400;500&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
-    <!-- Firebase SDKs -->
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
-    
-    <style>
-        /* ========== ESTILOS (MANTIDOS) ========== */
-        :root {
-            --primary: #2c2c2c; 
-            --accent: #d4af37;  
-            --bg-light: #fff9f9; 
-            --card-bg: #ffffff;
-            --text-muted: #757575;
-            --whatsapp-color: #25d366;
-            --danger-color: #dc3545;
-            --edit-color: #0d6efd;
-            --success-color: #198754;
-            --gold-light: #fdf8e7;
-        }
-        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Montserrat', sans-serif; }
-        body { background-color: #f0f0f0; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
-        .mobile-container { width: 100%; max-width: 450px; height: 850px; background: var(--bg-light); box-shadow: 0 10px 30px rgba(0,0,0,0.15); border-radius: 30px; overflow: hidden; position: relative; display: flex; flex-direction: column; border: 8px solid #222; }
-        .screen { width: 100%; height: 100%; overflow-y: auto; display: none; flex-direction: column; }
-        .screen.active { display: flex; }
-        header { text-align: center; padding: 40px 20px 20px 20px; background: #ffffff; border-bottom: 1px solid rgba(212, 175, 55, 0.2); }
-        header h1 { font-family: 'Cormorant Garamond', serif; font-size: 2.3rem; font-weight: 400; letter-spacing: 2px; color: var(--primary); margin-bottom: 5px; }
-        header p { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 3px; color: var(--accent); font-weight: 500; }
-        .fixed-buttons-container { position: fixed; bottom: 24px; right: 24px; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; z-index: 30; }
-        .settings-fixed-btn { background: var(--primary); color: white; width: 54px; height: 54px; border-radius: 30px; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; border: none; cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,0.25); transition: all 0.2s ease; }
-        .notification-bubble { background: var(--accent); color: #fff; padding: 8px 16px; border-radius: 40px; font-size: 0.7rem; font-weight: 700; box-shadow: 0 3px 12px rgba(212, 175, 55, 0.5); cursor: pointer; display: flex; align-items: center; gap: 8px; animation: pulseNotify 1.2s infinite alternate; }
-        @keyframes pulseNotify { from { transform: scale(1); opacity: 0.9; } to { transform: scale(1.05); opacity: 1; } }
-        .booking-fixed-btn { position: fixed; bottom: 24px; left: 24px; background: var(--accent); color: var(--primary); border: none; padding: 12px 22px; border-radius: 40px; font-size: 0.85rem; font-weight: 700; text-transform: uppercase; box-shadow: 0 6px 18px rgba(0,0,0,0.2); cursor: pointer; z-index: 30; display: flex; align-items: center; gap: 8px; }
-        .hidden-fixed { display: none !important; }
-        .tabs { display: flex; justify-content: space-around; background: #fff; position: sticky; top: 0; z-index: 5; border-bottom: 1px solid #eee; }
-        .tab-btn { background: none; border: none; padding: 15px 20px; font-size: 0.9rem; color: var(--text-muted); cursor: pointer; border-bottom: 2px solid transparent; flex: 1; }
-        .tab-btn.active { color: var(--primary); border-bottom: 2px solid var(--accent); font-weight: 500; }
-        .catalog-content { padding: 20px; flex: 1; }
-        .catalog-section { display: none; }
-        .catalog-section.active { display: block; }
-        .section-title { font-family: 'Cormorant Garamond', serif; font-size: 1.6rem; text-align: center; margin-bottom: 25px; }        .grid { display: grid; grid-template-columns: 1fr; gap: 25px; }
-        .card { background: var(--card-bg); border-radius: 12px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.03); border: 1px solid rgba(0,0,0,0.02); }
-        .card img { width: 100%; height: 260px; object-fit: cover; cursor: pointer; }
-        .card-info { padding: 15px; text-align: center; }
-        .card-title { font-family: 'Cormorant Garamond', serif; font-size: 1.3rem; font-weight: 600; }
-        .card-price { font-size: 0.95rem; color: var(--accent); font-weight: 500; }
-        .panel-header { padding: 20px; background: #fff; border-bottom: 1px solid #eee; display: flex; align-items: center; gap: 15px; }
-        .back-btn { background: none; border: none; font-size: 1.2rem; cursor: pointer; }
-        .panel-body { padding: 20px; flex: 1; overflow-y: auto; }
-        .horizontal-tabs { display: flex; gap: 5px; margin-bottom: 20px; background: #eee; padding: 4px; border-radius: 8px; flex-wrap: wrap; }
-        .panel-tab-btn { flex: 1; background: none; border: none; padding: 10px 3px; font-size: 0.75rem; font-weight: 500; color: var(--text-muted); cursor: pointer; border-radius: 6px; text-transform: uppercase; }
-        .panel-tab-btn.active { background: var(--card-bg); color: var(--primary); box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
-        .panel-section { display: none; }
-        .panel-section.active { display: block; }
-        .appointment-card { background: #fff; border-left: 4px solid var(--accent); padding: 15px; border-radius: 8px; margin-bottom: 12px; }
-        .appointment-card-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f0f0f0; padding-bottom: 6px; margin-bottom: 8px; flex-wrap: wrap; }
-        .appointment-badge { font-size: 0.65rem; padding: 3px 8px; border-radius: 20px; font-weight: 600; }
-        .badge-home { background: #fff3cd; color: #856404; }
-        .badge-studio { background: #d1ecf1; color: #0c5460; }
-        .appointment-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; justify-content: flex-end; }
-        .mini-btn { border: none; padding: 6px 10px; border-radius: 20px; font-size: 0.7rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; color: white; }
-        .btn-wa { background: var(--whatsapp-color); }
-        .btn-confirm { background: var(--success-color); }
-        .btn-edit-app { background: var(--edit-color); }
-        .btn-finish { background: var(--primary); }
-        .btn-add-photo { background: #6c757d; margin-bottom: 15px; width: 100%; justify-content: center; }
-        .finance-card { background: var(--gold-light); border: 1px solid var(--accent); border-radius: 16px; padding: 18px; margin-bottom: 20px; }
-        .finance-title { font-size: 1.3rem; font-weight: bold; color: var(--primary); border-left: 4px solid var(--accent); padding-left: 10px; margin-bottom: 15px; }
-        .sangria-box { background: white; border-radius: 12px; padding: 12px; margin: 15px 0; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-        .filter-box { display: flex; gap: 8px; margin: 10px 0; align-items: center; flex-wrap: wrap; }
-        .filter-box input, .filter-box select { padding: 8px; border-radius: 8px; border: 1px solid #ccc; flex: 1; }
-        .total-receita { font-size: 1.2rem; font-weight: bold; background: var(--primary); color: white; padding: 12px; border-radius: 12px; text-align: center; }
-        .completed-item { background: #f8f9fa; border-left: 3px solid var(--success-color); padding: 12px; border-radius: 8px; margin-bottom: 10px; }
-        .edit-modal-overlay { position: fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); z-index:200; display:flex; justify-content:center; align-items:center; }
-        .edit-modal-box { background: white; width: 90%; max-width: 400px; border-radius: 20px; padding: 20px; max-height: 90vh; overflow-y: auto; }
-        .edit-card, .edit-modal-box { background: #fff; padding: 15px; border-radius: 12px; margin-bottom: 15px; border: 1px solid #eee; }
-        .form-group { margin-bottom: 12px; }
-        .form-group label { display: block; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 5px; }
-        .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 0.85rem; }
-        .save-btn { background: var(--primary); color: white; border: none; width: 100%; padding: 14px; border-radius: 6px; cursor: pointer; text-transform: uppercase; font-weight: 500; }
-        .footer-text { text-align: center; font-size: 0.7rem; color: var(--text-muted); margin: 20px 0 15px; }
-        
-        /* ========== LIGHTBOX COM ZOOM E SWIPE ========== */
-        .fullscreen-modal { position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.95); z-index:1000; display: none; justify-content: center; align-items: center; flex-direction: column; }
-        .lightbox-container { width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; position: relative; overflow: hidden; touch-action: none; }
-        .lightbox-image-wrapper { width: 100%; height: 85%; display: flex; justify-content: center; align-items: center; overflow: hidden; position: relative; }
-        .lightbox-image { max-width: 100%; max-height: 100%; object-fit: contain; transition: transform 0.05s linear; will-change: transform; cursor: grab; }
-        .lightbox-image:active { cursor: grabbing; }
-        .lightbox-close { position: absolute; top: 20px; right: 20px; background: rgba(0,0,0,0.6); color: white; border: none; border-radius: 30px; width: 40px; height: 40px; font-size: 24px; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 1002; backdrop-filter: blur(5px); transition: 0.2s; }
-        .lightbox-close:hover { background: var(--accent); color: black; }
-        .lightbox-nav { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(0,0,0,0.5); border-radius: 50%; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: white; font-size: 28px; transition: 0.2s; z-index: 1001; backdrop-filter: blur(4px); }
-        .lightbox-nav.prev { left: 10px; }
-        .lightbox-nav.next { right: 10px; }
-        .lightbox-nav:hover { background: var(--accent); color: black; }
-        .lightbox-counter { position: absolute; bottom: 20px; left: 0; right: 0; text-align: center; color: white; background: rgba(0,0,0,0.6); padding: 6px 12px; width: fit-content; margin: 0 auto; border-radius: 40px; font-size: 0.8rem; backdrop-filter: blur(4px); z-index: 1001; pointer-events: none; }
-        @media (max-width: 500px) {
-            .lightbox-nav { width: 36px; height: 36px; font-size: 22px; }
-            .lightbox-close { top: 12px; right: 12px; width: 36px; height: 36px; }
-        }
-        
-        .settings-menu { position: fixed; top:0; right:-100%; width:75%; max-width:320px; height:100%; background:#fff; z-index:25; transition:right 0.3s; padding:30px 20px; overflow-y:auto; }
-        .settings-menu.open { right:0; }
-        .overlay-drawer { position: fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.4); z-index:18; display:none; }
-        .panel-trigger-btn { background: var(--bg-light); border: 1px solid var(--accent); padding: 15px; border-radius: 8px; display: flex; justify-content: space-between; cursor: pointer; margin-bottom: 12px; }
-        .whatsapp-trigger-btn { background: #e8f9ee; border: 1px solid var(--whatsapp-color); color: #128c7e; padding: 15px; border-radius: 8px; display: flex; justify-content: space-between; text-decoration: none; margin-bottom: 12px; }
-        .manager-item { display: flex; gap: 8px; margin-bottom: 8px; background: #fff; padding: 8px; border-radius: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
-        .loading { text-align: center; padding: 20px; color: var(--text-muted); }        .sync-status { font-size: 0.7rem; color: var(--success-color); text-align: center; padding: 5px; background: #e8f5e9; border-radius: 20px; margin: 5px 10px; }
-        .login-modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 300; display: none; justify-content: center; align-items: center; backdrop-filter: blur(5px); }
-        .login-modal-card { background: white; width: 90%; max-width: 340px; border-radius: 28px; padding: 28px 22px; text-align: center; box-shadow: 0 20px 35px rgba(0,0,0,0.3); border: 1px solid var(--accent); }
-        .login-modal-card h3 { font-family: 'Cormorant Garamond', serif; font-size: 1.7rem; margin-bottom: 20px; color: var(--primary); }
-        .login-input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 40px; font-size: 0.9rem; }
-        .login-btn { background: var(--accent); color: var(--primary); border: none; width: 100%; padding: 12px; border-radius: 40px; font-weight: bold; margin-top: 15px; cursor: pointer; font-size: 1rem; }
-        .logout-btn { background: #ccc; color: #333; margin-top: 10px; }
-        .login-error { color: var(--danger-color); font-size: 0.75rem; margin-top: 10px; }
-        .user-status { font-size: 0.7rem; color: var(--success-color); margin-top: 8px; padding: 4px; background: #e9f5e9; border-radius: 20px; display: inline-block; }
-        .panel-access-btn { background: var(--primary); color: white; border: none; }
-        .card-gallery { position: relative; background: #000; }
-        .card-gallery > img { transition: opacity 0.3s ease; display: block; }
-        .thumbnails { display: flex; gap: 6px; padding: 8px 10px; background: linear-gradient(to bottom, rgba(0,0,0,0.05), rgba(0,0,0,0.15)); justify-content: center; }
-        .thumbnails img { width: 60px; height: 60px; object-fit: cover; border-radius: 8px; cursor: pointer; border: 2px solid transparent; transition: all 0.25s ease; opacity: 0.75; }
-        .thumbnails img.active-thumb, .thumbnails img:hover { border-color: var(--accent); transform: scale(1.08); opacity: 1; box-shadow: 0 2px 8px rgba(212,175,55,0.4); }
-        .image-group { border: 1px dashed #d4af37; padding: 12px; border-radius: 12px; margin-bottom: 12px; background: linear-gradient(135deg, #fffdf5, #fff9e6); }
-        .image-group label { font-weight: 600; color: var(--accent); font-size: 0.8rem; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
-        .photo-counter { position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.7); color: white; padding: 4px 10px; border-radius: 20px; font-size: 0.7rem; font-weight: 600; z-index: 2; backdrop-filter: blur(4px); }
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Catálogo Lanny Stilit — maquiagem e penteados, agendamento online e painel de controle.">
+<link rel="icon" href="data:,">
+<title>Lanny Stilit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+<style>
+/* ============ Sistema visual padronizado ============ */
+:root{
+  --bg:#faf6f3; --surface:#ffffff; --surface-2:#f4ece6; --ink:#2b2320; --muted:#75665e;
+  --line:#e7d9cf; --accent:#a97a1e; --accent-ink:#7d580d; --accent-soft:#f5ead2;
+  --rose:#b94f61; --rose-soft:#fae9eb; --ok:#177245; --danger:#b3261e; --edit:#1d4ed8;
+  --wa:#128c4b; --shadow:0 8px 24px rgba(90,60,30,.09); --radius:16px; --radius-sm:12px;
+  --space:16px; --tap:44px;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#171210;--surface:#221b18;--surface-2:#2c231f;--ink:#f3e9e2;--muted:#bca99e;
+  --line:#3d302a;--accent:#d9ab4a;--accent-ink:#e8c476;--accent-soft:#3a2f18;--rose:#e08b97;
+  --rose-soft:#382227;--ok:#4cc38a;--danger:#ff8a80;--edit:#8ab4ff;--wa:#3ddc84;
+  --shadow:0 8px 24px rgba(0,0,0,.45)}
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Montserrat',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);
+  line-height:1.5;-webkit-font-smoothing:antialiased;
+  padding-bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:var(--tap)}
+button:disabled{opacity:.55;cursor:wait}
+img{max-width:100%}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
+h1,h2,h3,.serif{font-family:'Cormorant Garamond',Georgia,serif;font-weight:600}
+.screen{display:none}
+.screen.active{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 
-        /* ========== SPLASH SCREEN ========== */
-        #splash-screen {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: linear-gradient(135deg, #1a1a1a 0%, #2c2c2c 100%);
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            z-index: 9999;
-            border-radius: 30px;
-            transition: opacity 0.6s ease;
-        }
-        #splash-screen.hidden {
-            opacity: 0;
-            pointer-events: none;
-        }
-        .splash-content {
-            text-align: center;
-            color: #fff;
-            padding: 20px;
-        }
-        .splash-title {
-            font-family: 'Cormorant Garamond', serif;
-            font-size: 3.2rem;
-            font-weight: 400;
-            letter-spacing: 4px;
-            color: #d4af37;
-            animation: pulseSplash 1.2s ease-in-out infinite;
-            text-shadow: 0 0 30px rgba(212, 175, 55, 0.3);
-        }
-        .splash-sub {
-            font-size: 0.8rem;
-            text-transform: uppercase;
-            letter-spacing: 6px;
-            color: rgba(255,255,255,0.6);
-            margin-top: 10px;
-        }
-        @keyframes pulseSplash {
-            0% { transform: scale(1); opacity: 0.9; }
-            50% { transform: scale(1.08); opacity: 1; text-shadow: 0 0 50px rgba(212, 175, 55, 0.6); }
-            100% { transform: scale(1); opacity: 0.9; }
-        }
-    </style>
+/* Splash */
+#splash-screen{position:fixed;inset:0;z-index:999;background:linear-gradient(150deg,#211713,#3a2721);
+  display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;transition:opacity .5s}
+#splash-screen.hidden{opacity:0;pointer-events:none}
+.splash-title{font-family:'Cormorant Garamond',serif;font-size:clamp(2.6rem,9vw,4rem);letter-spacing:3px;color:#e3bc63}
+.splash-sub{font-size:.72rem;text-transform:uppercase;letter-spacing:6px;color:rgba(255,255,255,.65)}
+#offline-bar{display:none;position:sticky;top:0;z-index:50;background:var(--danger);color:#fff;
+  text-align:center;font-size:.85rem;font-weight:600;padding:9px 14px}
+#offline-bar.show{display:block}
+
+/* Topo / hero */
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;
+  padding:10px 18px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line)}
+.brand{line-height:1.05}
+.brand b{font-family:'Cormorant Garamond',serif;font-size:1.55rem;font-weight:600;letter-spacing:1px}
+.brand span{display:block;font-size:.62rem;letter-spacing:3px;text-transform:uppercase;color:var(--muted)}
+.icon-btn{margin-left:auto;width:var(--tap);height:var(--tap);border-radius:50%;border:1px solid var(--line);
+  background:var(--surface);display:grid;place-items:center;color:var(--ink);flex:none}
+.icon-btn svg{width:20px;height:20px}
+.hero{text-align:center;padding:32px 20px 4px;max-width:760px;margin:0 auto}
+.hero h1{font-size:clamp(2.4rem,8vw,3.6rem);letter-spacing:2px;line-height:1.05}
+.hero p{color:var(--muted);font-size:.78rem;letter-spacing:4px;text-transform:uppercase;margin-top:6px}
+.hero .rule{width:64px;height:2px;background:var(--accent);margin:18px auto 0;border-radius:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+.tabs{display:flex;gap:6px;max-width:420px;margin:22px auto 6px;padding:5px;background:var(--surface-2);
+  border:1px solid var(--line);border-radius:999px}
+.tab-btn{flex:1;border:0;background:transparent;border-radius:999px;padding:11px;font-weight:600;
+  font-size:.95rem;color:var(--muted)}
+.tab-btn.active{background:var(--ink);color:var(--bg)}
+.search-box{max-width:420px;margin:14px auto 0}
+.search-box input{width:100%;padding:12px 16px;border:1px solid var(--line);border-radius:999px;
+  background:var(--surface);font-size:16px}
+.catalog-section{display:none;padding:18px 0 8px}
+.catalog-section.active{display:block}
+.section-title{text-align:center;font-size:1.9rem;margin-bottom:18px}
+.grid{display:grid;grid-template-columns:1fr;gap:20px}
+@media(min-width:640px){.grid{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:980px){.grid{grid-template-columns:repeat(3,1fr)}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column}
+.card-gallery{position:relative;background:#14100e}
+.card-gallery>img{width:100%;aspect-ratio:4/3.4;object-fit:cover;display:block;cursor:pointer;transition:opacity .25s}
+.photo-counter{position:absolute;top:12px;right:12px;background:rgba(0,0,0,.65);color:#fff;
+  padding:5px 11px;border-radius:999px;font-size:.72rem;font-weight:600;pointer-events:none}
+.thumbnails{display:flex;gap:8px;padding:10px;justify-content:center;background:var(--surface-2);flex-wrap:wrap}
+.thumbnails button{border:0;padding:0;background:none;min-height:0;border-radius:10px}
+.thumbnails img{width:56px;height:56px;object-fit:cover;border-radius:10px;display:block;
+  border:2px solid transparent;opacity:.7}
+.thumbnails img.active-thumb{border-color:var(--accent);opacity:1}
+.card-info{padding:16px 18px 18px;display:flex;flex-direction:column;flex:1}
+.card-info h3{font-size:1.45rem;line-height:1.15}
+.card-info p{color:var(--muted);font-size:.9rem;line-height:1.55;margin-top:6px;white-space:pre-wrap;flex:1}
+.card-price{align-self:flex-start;margin-top:12px;background:var(--accent-soft);color:var(--accent-ink);
+  font-weight:700;font-size:.9rem;padding:7px 14px;border-radius:999px}
+.loading,.empty{text-align:center;color:var(--muted);padding:36px 16px;grid-column:1/-1}
+.skeleton{border-radius:var(--radius);border:1px solid var(--line);background:var(--surface);
+  min-height:320px;position:relative;overflow:hidden}
+.skeleton::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(100deg,transparent 30%,var(--surface-2) 50%,transparent 70%);
+  animation:shimmer 1.4s infinite}
+@keyframes shimmer{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+.footer-text{text-align:center;color:var(--muted);font-size:.8rem;padding:28px 0 8px}
+
+/* Ações fixas */
+.booking-fixed-btn{position:fixed;left:50%;transform:translateX(-50%);z-index:30;border:0;
+  bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  background:var(--ink);color:var(--bg);font-weight:700;font-size:.95rem;padding:15px 30px;
+  border-radius:999px;box-shadow:0 14px 30px rgba(0,0,0,.28);display:flex;gap:9px;align-items:center;white-space:nowrap}
+.booking-fixed-btn svg{width:18px;height:18px}
+.fixed-buttons-container{position:fixed;right:16px;z-index:30;display:flex;flex-direction:column;align-items:flex-end;gap:10px;
+  bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.settings-fixed-btn{width:50px;height:50px;border-radius:50%;border:1px solid var(--line);
+  background:var(--surface);box-shadow:var(--shadow);display:grid;place-items:center;color:var(--ink)}
+.settings-fixed-btn svg{width:22px;height:22px}
+.notification-bubble{background:var(--rose);color:#fff;font-weight:700;font-size:.85rem;border:0;
+  padding:12px 16px;border-radius:999px;box-shadow:var(--shadow)}
+.hidden-fixed{display:none!important}
+
+/* Telas internas / formulários */
+.panel-header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:10px 16px;
+  background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.panel-header h3{font-size:1.55rem;line-height:1.1}
+.back-btn{width:var(--tap);height:var(--tap);border-radius:50%;border:1px solid var(--line);background:var(--surface);
+  display:grid;place-items:center;color:var(--ink);flex:none}
+.back-btn svg{width:20px;height:20px}
+.panel-body{max-width:760px;margin:0 auto;padding:20px 16px 30px}
+.panel-body.wide{max-width:980px}
+.edit-card,.finance-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  padding:20px;box-shadow:var(--shadow);margin-bottom:18px}
+.edit-card h4,.finance-title{font-family:'Cormorant Garamond',serif;font-size:1.45rem;margin-bottom:14px}
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:.83rem;font-weight:600;color:var(--muted);margin-bottom:6px}
+.form-group input,.form-group select,.form-group textarea,.login-input,.sangria-box input,.filter-box input{
+  width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius-sm);
+  background:var(--bg);font-size:16px;min-height:var(--tap)}
+.form-group textarea{min-height:76px;resize:vertical}
+.form-row{display:grid;gap:0 14px}
+@media(min-width:560px){.form-row{grid-template-columns:1fr 1fr}}
+.field-hint{font-size:.78rem;color:var(--muted);margin-top:5px}
+.phone-input-container{display:flex;align-items:center;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--bg);overflow:hidden}
+.phone-input-container span{padding:0 4px 0 14px;color:var(--muted);font-weight:600}
+.phone-input-container input{border:0!important;background:transparent!important}
+.save-btn{width:100%;border:0;background:var(--accent);color:#fff;font-weight:700;padding:14px;
+  border-radius:14px;font-size:.95rem;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+@media (prefers-color-scheme:dark){.save-btn{color:#211713}}
+.save-btn.ghost{background:var(--surface-2);color:var(--ink)}
+.save-btn.green{background:var(--ok);color:#fff}
+.save-btn.wa{background:var(--wa);color:#fff}
+.form-actions{display:grid;gap:10px;margin-top:6px}
+@media(min-width:560px){.form-actions{grid-template-columns:1fr 1fr}.form-actions .save-btn:only-child{grid-column:1/-1}}
+.image-group{border:1px dashed var(--accent);border-radius:14px;padding:14px;margin-bottom:12px;background:var(--surface-2)}
+.image-group label{font-weight:700;color:var(--accent-ink);font-size:.85rem;display:block;margin-bottom:8px}
+.image-group input[type=text]{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;
+  background:var(--surface);margin-bottom:8px;font-size:16px;min-height:var(--tap)}
+.image-preview{display:none;width:100%;max-height:180px;object-fit:cover;border-radius:10px;margin-bottom:8px}
+.image-preview.show{display:block}
+.image-actions{display:flex;gap:8px;flex-wrap:wrap}
+.mini-btn{border:0;padding:10px 16px;border-radius:999px;font-size:.83rem;font-weight:700;color:#fff;
+  display:inline-flex;align-items:center;gap:6px;justify-content:center;min-height:40px;text-decoration:none}
+.btn-wa{background:var(--wa)} .btn-confirm{background:var(--ok)} .btn-edit-app{background:var(--edit)}
+.btn-finish{background:var(--ink);color:var(--bg)} .btn-danger{background:var(--danger)}
+.btn-grey{background:#5f6b73;flex:1}
+.btn-outline{background:transparent;color:var(--danger);border:1px solid var(--danger)}
+.manager-item{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;
+  background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px}
+.manager-item .who{display:flex;gap:12px;align-items:center;min-width:0}
+.manager-item img{width:52px;height:52px;object-fit:cover;border-radius:10px;flex:none;background:var(--surface-2)}
+.manager-item h5{font-size:.95rem}
+.manager-item p{color:var(--muted);font-size:.82rem}
+.manager-actions{display:flex;gap:8px;flex-wrap:wrap}
+.pos-badge{width:30px;height:30px;border-radius:50%;background:var(--accent-soft);color:var(--accent-ink);
+  display:grid;place-items:center;font-weight:700;font-size:.85rem;flex:none}
+.order-controls{display:flex;gap:6px;align-items:center}
+.order-btn{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);
+  color:var(--ink);font-size:1.05rem;font-weight:700;display:grid;place-items:center;padding:0}
+.order-btn:disabled{opacity:.35;cursor:default}
+.order-hint{color:var(--muted);font-size:.85rem;margin-bottom:12px;line-height:1.55}
+
+/* Painel */
+.horizontal-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:18px}
+@media(min-width:720px){.horizontal-tabs{grid-template-columns:repeat(5,1fr)}}
+.panel-tab-btn{border:1px solid var(--line);background:var(--surface);border-radius:999px;
+  padding:11px 8px;font-weight:600;font-size:.9rem;color:var(--muted)}
+.panel-tab-btn.active{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.panel-section{display:none}
+.panel-section.active{display:block}
+.user-status{margin-left:auto;font-size:.72rem;font-weight:600;background:var(--ink);color:var(--bg);
+  padding:6px 12px;border-radius:999px;max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.summary-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:18px}
+@media(min-width:720px){.summary-grid{grid-template-columns:repeat(4,1fr)}}
+.summary-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  padding:16px;box-shadow:var(--shadow)}
+.summary-card span{display:block;font-size:.78rem;font-weight:600;color:var(--muted)}
+.summary-card b{display:block;font-size:1.45rem;margin-top:4px;line-height:1.15}
+.summary-card small{color:var(--muted);font-size:.78rem}
+.chip-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;
+  padding:9px 16px;font-weight:600;font-size:.87rem;min-height:40px}
+.chip.active{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip-row input[type=search]{flex:1;min-width:170px;padding:11px 16px;border:1px solid var(--line);
+  border-radius:999px;background:var(--surface);font-size:16px;min-height:var(--tap)}
+.appointment-card,.completed-item{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  padding:16px 18px;margin-bottom:14px;box-shadow:var(--shadow)}
+.appointment-card p,.completed-item div{font-size:.92rem;line-height:1.65;color:var(--muted)}
+.appointment-card p b,.completed-item b{color:var(--ink)}
+.appointment-card-header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.appointment-card-header h5{font-size:1.05rem}
+.appointment-badge{font-size:.72rem;font-weight:700;padding:5px 12px;border-radius:999px;flex:none}
+.badge-studio{background:var(--accent-soft);color:var(--accent-ink)}
+.badge-home{background:var(--rose-soft);color:var(--rose)}
+.badge-today{background:var(--ok);color:#fff}
+.appointment-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.filter-box{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.filter-box label{font-weight:600;font-size:.9rem}
+.filter-box input{width:auto;flex:1;min-width:160px}
+.total-receita{font-size:1rem;line-height:1.7;font-weight:600}
+.finance-grid{display:grid;grid-template-columns:1fr;gap:12px;margin-top:6px}
+@media(min-width:640px){.finance-grid{grid-template-columns:repeat(3,1fr)}}
+.finance-stat{background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:16px}
+.finance-stat span{display:block;font-size:.8rem;font-weight:600;color:var(--muted)}
+.finance-stat b{display:block;font-size:1.35rem;margin-top:4px}
+.finance-stat.liquido{background:var(--accent-soft);border-color:var(--accent)}
+.sangria-box{display:grid;gap:10px}
+@media(min-width:640px){.sangria-box{grid-template-columns:1fr 1.4fr 1fr auto}}
+.sangria-item{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--surface-2);
+  border-radius:12px;padding:10px 14px;margin-top:8px;font-size:.9rem;flex-wrap:wrap}
+.list-heading{font-weight:700;margin:18px 0 10px}
+
+/* Empresa */
+.profile-container{text-align:center}
+.profile-img{width:100%;max-height:520px;object-fit:cover;border-radius:22px;cursor:pointer;box-shadow:var(--shadow)}
+.profile-name{font-size:2.4rem;margin-top:20px}
+.profile-subtitle{color:var(--accent-ink);letter-spacing:3px;text-transform:uppercase;font-size:.72rem;margin-top:2px}
+.profile-bio-box{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  padding:20px;margin-top:18px;line-height:1.7;color:var(--muted);white-space:pre-wrap;text-align:left}
+
+/* Menu Ajustes */
+.overlay-drawer{position:fixed;inset:0;background:rgba(20,12,8,.45);z-index:40;display:none}
+.settings-menu{position:fixed;top:0;right:0;height:100dvh;width:min(84vw,340px);background:var(--surface);
+  z-index:41;display:none;
+  padding:22px 20px;overflow-y:auto;border-radius:22px 0 0 22px;box-shadow:var(--shadow)}
+.settings-menu.open{display:block;animation:drawer-in .28s ease}
+@keyframes drawer-in{from{transform:translateX(60px)}to{transform:none}}
+.settings-menu h3{font-size:1.7rem;margin-bottom:18px}
+.close-menu-btn{float:right;background:var(--surface-2);border:0;width:42px;height:42px;border-radius:50%;
+  font-size:1.15rem;color:var(--ink)}
+.panel-trigger-btn,.whatsapp-trigger-btn{display:flex;justify-content:space-between;align-items:center;gap:10px;
+  width:100%;text-align:left;padding:16px;border-radius:14px;margin-bottom:12px;font-weight:700;font-size:.9rem;
+  letter-spacing:1px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);text-decoration:none;min-height:52px}
+.whatsapp-trigger-btn{background:#e7f8ee;color:#0d7a43;border-color:#bfe9d0}
+@media (prefers-color-scheme:dark){.whatsapp-trigger-btn{background:#14301f;color:#7fe0a8;border-color:#1f4a2f}}
+.panel-access-btn{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+/* Modais e aviso */
+.modal-overlay{position:fixed;inset:0;background:rgba(20,12,8,.6);z-index:60;display:none;
+  justify-content:center;align-items:center;padding:16px;backdrop-filter:blur(4px)}
+.modal-card{background:var(--surface);width:100%;max-width:400px;border-radius:22px;padding:26px 22px;
+  box-shadow:var(--shadow);max-height:92dvh;overflow-y:auto}
+.modal-card.wide{max-width:540px}
+.modal-card h3{font-size:1.7rem;text-align:center;margin-bottom:16px}
+.modal-text{text-align:center;color:var(--muted);line-height:1.65;white-space:pre-wrap}
+.login-input{margin-bottom:12px}
+.login-error{color:var(--danger);font-size:.85rem;text-align:center;margin-top:12px;min-height:1em}
+.modal-actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.modal-actions .save-btn{flex:1;min-width:140px}
+#toast{position:fixed;left:50%;transform:translate(-50%,20px);z-index:90;background:var(--ink);color:var(--bg);
+  font-weight:600;font-size:.9rem;padding:13px 22px;border-radius:999px;box-shadow:var(--shadow);
+  opacity:0;pointer-events:none;transition:.3s;max-width:92vw;text-align:center;
+  bottom:calc(92px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* Foto ampliada */
+.fullscreen-modal{position:fixed;inset:0;background:rgba(8,5,4,.96);z-index:80;display:none}
+.lightbox-container{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+.lightbox-image-wrapper{width:100%;height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none}
+.lightbox-image{max-width:100%;max-height:100%;object-fit:contain;user-select:none}
+.lightbox-close{position:absolute;top:16px;right:16px;z-index:2;width:46px;height:46px;border-radius:50%;
+  border:0;background:rgba(255,255,255,.14);color:#fff;font-size:1.5rem}
+.lightbox-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:48px;height:48px;border-radius:50%;
+  border:0;background:rgba(255,255,255,.14);color:#fff;font-size:1.4rem;display:grid;place-items:center}
+.lightbox-nav.prev{left:12px}.lightbox-nav.next{right:12px}
+.lightbox-counter{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);color:#fff;
+  background:rgba(255,255,255,.16);padding:6px 16px;border-radius:999px;font-size:.82rem}
+</style>
 </head>
 <body>
-<div class="mobile-container">
-    <!-- SPLASH SCREEN -->
-    <div id="splash-screen">
-        <div class="splash-content">
-            <div class="splash-title">Lanny Stilit</div>
-            <div class="splash-sub">Make-up &amp; Hair Stylist</div>
-        </div>
-    </div>
 
-    <!-- NOVO LIGHTBOX COM ZOOM E SWIPE -->
-    <div id="lightbox-modal" class="fullscreen-modal" onclick="closeLightboxOnBackground(event)">
-        <div class="lightbox-container">
-            <button class="lightbox-close" onclick="closeFullscreen()">&times;</button>
-            <button class="lightbox-nav prev" onclick="prevImage()"><i class="fas fa-chevron-left"></i></button>
-            <div class="lightbox-image-wrapper" id="lightbox-wrapper">
-                <img id="lightbox-img" class="lightbox-image" alt="Zoom" draggable="false">
-            </div>
-            <button class="lightbox-nav next" onclick="nextImage()"><i class="fas fa-chevron-right"></i></button>
-            <div class="lightbox-counter" id="lightbox-counter">1 / 1</div>
-        </div>
-    </div>
-    
-    <!-- TELA PRINCIPAL -->
-    <div id="main-screen" class="screen active">
-        <header><h1>Lanny Stilit</h1><p>Make-up & Hair Stylist</p></header>
-        <div class="tabs"><button class="tab-btn active" onclick="openTab(event, 'makeup')">Maquiagem</button><button class="tab-btn" onclick="openTab(event, 'hair')">Cabelo</button></div>
-        <div class="catalog-content"><div id="makeup" class="catalog-section active"><h2 class="section-title">A Arte da Maquiagem</h2><div class="grid" id="makeup-grid"><div class="loading">Carregando...</div></div></div>
-        <div id="hair" class="catalog-section"><h2 class="section-title">Penteados Exclusivos</h2><div class="grid" id="hair-grid"><div class="loading">Carregando...</div></div></div></div>
-        <p class="footer-text">© 2026 Lanny Stilit</p>
-    </div>
+<div id="splash-screen" aria-hidden="true">
+  <div class="splash-title">Lanny Stilit</div>
+  <div class="splash-sub">Make-up &amp; Hair Stylist</div>
+</div>
+<div id="offline-bar" role="alert">Sem conexão com a internet. Verifique sua rede e tente de novo.</div>
 
-    <!-- TELA AGENDAMENTO -->
-    <div id="booking-screen" class="screen"><div class="panel-header"><button class="back-btn" onclick="navigateToMainFromBooking()"><i class="fas fa-arrow-left"></i></button><h3 style="font-family: 'Cormorant Garamond'; font-size:1.5rem;">Solicitar Agendamento</h3></div>
-        <div class="panel-body"><div class="edit-card"><h4>Seus Dados</h4><div class="form-group"><label>Nome Completo *</label><input type="text" id="booking-name"></div><div class="form-group"><label>Data *</label><input type="date" id="booking-date"></div><div class="form-group"><label>Horário *</label><input type="time" id="booking-time"></div><div class="form-group"><label>WhatsApp *</label><div class="phone-input-container" style="display:flex; border:1px solid #ddd; border-radius:6px;"><span style="padding:10px;">+55</span><input type="tel" id="booking-phone" style="flex:1; border:none;" oninput="maskPhone(this)"></div></div>
-        <div class="form-group"><label>Tipo</label><select id="booking-type" onchange="toggleDeliveryFields()"><option value="studio">No Estúdio</option><option value="home">A Domicílio</option></select></div>
-        <div id="delivery-fields" style="display:none;"><div class="form-group"><label>Endereço</label><input type="text" id="booking-address"></div><div class="form-group"><label>Bairro</label><input type="text" id="booking-neighborhood"></div></div>
-        <div class="form-group"><label>Descrição</label><textarea id="booking-desc" rows="3"></textarea></div>
-        <button class="save-btn" style="background:var(--accent);" onclick="processBooking()">Agendar</button></div></div>
+<div id="lightbox-modal" class="fullscreen-modal" role="dialog" aria-label="Foto ampliada" onclick="closeLightboxOnBackground(event)">
+  <div class="lightbox-container">
+    <button type="button" class="lightbox-close" onclick="closeFullscreen()" aria-label="Fechar">&times;</button>
+    <button type="button" class="lightbox-nav prev" onclick="prevImage()" aria-label="Foto anterior">&#8249;</button>
+    <div class="lightbox-image-wrapper" id="lightbox-wrapper">
+      <img id="lightbox-img" class="lightbox-image" alt="Foto ampliada" draggable="false">
     </div>
-
-    <!-- TELA MINHA EMPRESA -->
-    <div id="aboutme-screen" class="screen"><div class="panel-header"><button class="back-btn" onclick="navigateToMainFromAbout()"><i class="fas fa-arrow-left"></i></button><h3>Minha Empresa</h3></div>
-        <div class="panel-body"><div class="profile-container"><div class="profile-img-wrapper"><img id="company-profile-img" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80" class="profile-img" onclick="openLightboxFromCompany()" style="width:100%; border-radius:20px; cursor:pointer;"></div><h2 class="profile-name">Lanny Stilit</h2><p class="profile-subtitle">Estética & Visagismo</p><div class="profile-bio-box"><p id="company-profile-desc">Seja bem-vinda ao meu catálogo! Sou especialista em realçar sua beleza natural...</p></div></div></div>
-    </div>
-    <!-- TELA PAINEL -->
-    <div id="panel-screen" class="screen"><div class="panel-header"><button class="back-btn" onclick="navigateToMain()"><i class="fas fa-arrow-left"></i></button><h3>Painel de Controle</h3><div style="margin-left:auto;"><span id="panel-user-email" class="user-status" style="background:#2c2c2c; color:white; padding:4px 8px;"></span></div></div>
-        <div class="panel-body">
-            <div class="horizontal-tabs">
-                <button class="panel-tab-btn active" onclick="switchPanelTab(event, 'panel-appointments')">Agenda</button>
-                <button class="panel-tab-btn" onclick="switchPanelTab(event, 'panel-make')">Make</button>
-                <button class="panel-tab-btn" onclick="switchPanelTab(event, 'panel-hair')">Cabelo</button>
-                <button class="panel-tab-btn" onclick="switchPanelTab(event, 'panel-company')">Empresa</button>
-                <button class="panel-tab-btn" onclick="switchPanelTab(event, 'panel-finance')">Financeiro</button>
-            </div>
-            <div id="panel-appointments" class="panel-section active"><div id="appointments-list"></div></div>
-            <div id="panel-make" class="panel-section"><div class="edit-card"><h4 id="form-make-title">Nova Postagem Maquiagem</h4><input type="hidden" id="edit-make-id"><div class="image-group"><label><i class="fas fa-image"></i> Foto 1 (Principal)</label><input type="text" id="input-img-make1" placeholder="Cole URL da imagem 1"><button class="mini-btn btn-add-photo" onclick="abrirGaleria('make', 1)" style="background:#6c757d; width:100%; margin-top:8px;"><i class="fas fa-images"></i> 📸 Foto 1</button></div><div class="image-group"><label><i class="fas fa-image"></i> Foto 2</label><input type="text" id="input-img-make2" placeholder="Cole URL da imagem 2"><button class="mini-btn btn-add-photo" onclick="abrirGaleria('make', 2)" style="background:#6c757d; width:100%; margin-top:8px;"><i class="fas fa-images"></i> 📸 Foto 2</button></div><div class="image-group"><label><i class="fas fa-image"></i> Foto 3</label><input type="text" id="input-img-make3" placeholder="Cole URL da imagem 3"><button class="mini-btn btn-add-photo" onclick="abrirGaleria('make', 3)" style="background:#6c757d; width:100%; margin-top:8px;"><i class="fas fa-images"></i> 📸 Foto 3</button></div><div class="image-group"><label><i class="fas fa-image"></i> Foto 4</label><input type="text" id="input-img-make4" placeholder="Cole URL da imagem 4"><button class="mini-btn btn-add-photo" onclick="abrirGaleria('make', 4)" style="background:#6c757d; width:100%; margin-top:8px;"><i class="fas fa-images"></i> 📸 Foto 4</button></div><div class="form-group"><label>Título</label><input type="text" id="input-title-make1"></div><div class="form-group"><label>Descrição</label><textarea id="input-desc-make1"></textarea></div><div class="form-group"><label>Preço</label><input type="text" id="input-price-make1"></div><button class="save-btn" onclick="saveMakeupChanges()">Salvar</button></div><h4>Postagens</h4><div id="manager-makeup-list"></div></div>
-            <div id="panel-hair" class="panel-section"><div class="edit-card"><h4>Nova Postagem Cabelo</h4><input type="hidden" id="edit-hair-id"><div class="image-group"><label><i class="fas fa-image"></i> Foto 1 (Principal)</label><input type="text" id="input-img-hair1" placeholder="Cole URL da imagem 1"><button class="mini-btn btn-add-photo" onclick="abrirGaleria('hair', 1)" style="background:#6c757d; width:100%; margin-top:8px;"><i class="fas fa-images"></i> 📸 Foto 1</button></div><div class="image-group"><label><i class="fas fa-image"></i> Foto 2</label><input type="text" id="input-img-hair2" placeholder="Cole URL da imagem 2"><button class="mini-btn btn-add-photo" onclick="abrirGaleria('hair', 2)" style="background:#6c757d; width:100%; margin-top:8px;"><i class="fas fa-images"></i> 📸 Foto 2</button></div><div class="image-group"><label><i class="fas fa-image"></i> Foto 3</label><input type="text" id="input-img-hair3" placeholder="Cole URL da imagem 3"><button class="mini-btn btn-add-photo" onclick="abrirGaleria('hair', 3)" style="background:#6c757d; width:100%; margin-top:8px;"><i class="fas fa-images"></i> 📸 Foto 3</button></div><div class="image-group"><label><i class="fas fa-image"></i> Foto 4</label><input type="text" id="input-img-hair4" placeholder="Cole URL da imagem 4"><button class="mini-btn btn-add-photo" onclick="abrirGaleria('hair', 4)" style="background:#6c757d; width:100%; margin-top:8px;"><i class="fas fa-images"></i> 📸 Foto 4</button></div><div class="form-group"><label>Título</label><input type="text" id="input-title-hair1"></div><div class="form-group"><label>Descrição</label><textarea id="input-desc-hair1"></textarea></div><div class="form-group"><label>Preço</label><input type="text" id="input-price-hair1"></div><button class="save-btn" onclick="saveHairChanges()">Salvar</button></div><div id="manager-hair-list"></div></div>
-            <div id="panel-company" class="panel-section"><div class="edit-card"><h4>Editar Empresa</h4><div class="form-group"><label>Foto URL</label><input type="text" id="input-img-company" value="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80"></div><button class="mini-btn btn-add-photo" onclick="abrirGaleria('company')" style="background:#6c757d; width:100%; margin-bottom:15px;"><i class="fas fa-images"></i> 📸 ADD FOTOS (Galeria)</button><div class="form-group"><label>Biografia</label><textarea id="input-desc-company">Seja bem-vinda ao meu catálogo! Sou especialista em realçar sua beleza natural...</textarea></div><button class="save-btn" onclick="saveCompanyChanges()">Salvar Empresa</button></div></div>
-            <div id="panel-finance" class="panel-section"><div class="finance-card"><div class="finance-title">📊 Resumo Financeiro</div><div class="filter-box"><label>Filtrar Mês:</label><input type="month" id="finance-month-filter"><button class="mini-btn" style="background:var(--accent); color:#000;" onclick="renderFinanceiro()">Filtrar</button></div><div class="total-receita" id="total-receita-mes">Total do mês: R$ 0,00</div></div><div class="finance-card"><div class="finance-title">💰 Sangria (Retirada)</div><div class="sangria-box"><input type="number" id="sangria-valor" placeholder="Valor R$"><input type="text" id="sangria-desc" placeholder="Descrição"><button class="mini-btn" style="background:var(--danger-color);" onclick="registrarSangria()">Registrar Sangria</button></div><div id="lista-sangrias" style="margin-top:12px;"></div></div><div class="finance-card"><div class="finance-title">✅ Agenda Concluída (Pagamentos)</div><div id="completed-list-finance"></div></div></div>
-        </div>
-    </div>
-
-    <div id="edit-appointment-modal" class="edit-modal-overlay" style="display:none;"><div class="edit-modal-box"><h3>✏️ Editar Agendamento</h3><input type="hidden" id="edit-app-id"><div class="form-group"><label>Nome</label><input type="text" id="edit-app-name"></div><div class="form-group"><label>Data</label><input type="date" id="edit-app-date"></div><div class="form-group"><label>Hora</label><input type="time" id="edit-app-time"></div><div class="form-group"><label>Tipo</label><select id="edit-app-type"><option value="studio">Estúdio</option><option value="home">Domicílio</option></select></div><div id="edit-delivery-fields"><div class="form-group"><label>Endereço</label><input type="text" id="edit-app-address"></div><div class="form-group"><label>Bairro</label><input type="text" id="edit-app-neighborhood"></div></div><div class="form-group"><label>Observações</label><textarea id="edit-app-desc" rows="2"></textarea></div><div class="form-group"><label>Valor Total (R$)</label><input type="number" step="0.01" id="edit-app-valor" oninput="calcularCashbackSaldo()"></div><div class="form-group"><label>Desconto Cashback (%)</label><input type="number" step="0.01" id="edit-app-cashbackPercent" oninput="calcularCashbackSaldo()"></div><div class="form-group"><label>Saldo Cashback (R$)</label><input type="text" id="edit-app-cashbackAmount" readonly style="background:#f0f0f0;"></div><div style="display:flex; gap:10px; margin-top:20px;"><button class="save-btn" onclick="saveAppointmentChanges()" style="background:var(--success-color);">Salvar</button><button class="save-btn" onclick="closeEditModal()" style="background:#6c757d;">Cancelar</button></div></div></div>
-
-    <button id="fixed-booking-btn" class="booking-fixed-btn" onclick="navigateToBooking()"><i class="fas fa-calendar-check"></i> Agendar Horário</button>
-    <div id="fixed-buttons-right" class="fixed-buttons-container"><div id="notification-bubble" class="notification-bubble hidden-fixed" onclick="dismissNotification(event)"><i class="fas fa-bell"></i> Novo Agendamento!</div><button id="fixed-settings-btn" class="settings-fixed-btn" onclick="toggleSettingsMenu()"><i class="fas fa-cog"></i></button></div>
-    <div id="drawer-overlay" class="overlay-drawer"></div>
-    <div id="settings-drawer" class="settings-menu"><button class="close-menu-btn" onclick="toggleSettingsMenu()" style="background:none; border:none; font-size:1.5rem; float:right;"><i class="fas fa-times"></i></button><h3>Ajustes</h3><a href="https://wa.me/558599415246?text=Ol%C3%A1" target="_blank" class="whatsapp-trigger-btn">WHATSAPP <i class="fab fa-whatsapp"></i></a><div class="panel-trigger-btn" onclick="navigateToAboutMe()">MINHA EMPRESA</div><div id="dynamic-login-logout"></div></div>
-    <div id="login-modal" class="login-modal-overlay"><div class="login-modal-card"><h3>🔐 Acesso Restrito</h3><input type="email" id="login-email" class="login-input" placeholder="E-mail"><input type="password" id="login-password" class="login-input" placeholder="Senha"><button class="login-btn" onclick="loginFirebase()">Entrar no Painel</button><div id="login-error-msg" class="login-error"></div></div></div>
+    <button type="button" class="lightbox-nav next" onclick="nextImage()" aria-label="Próxima foto">&#8250;</button>
+    <div class="lightbox-counter" id="lightbox-counter">1 / 1</div>
+  </div>
 </div>
 
+<!-- TELA PRINCIPAL -->
+<div id="main-screen" class="screen active">
+  <header class="topbar">
+    <div class="brand"><b>Lanny Stilit</b><span>Make-up &amp; Hair Stylist</span></div>
+    <button type="button" class="icon-btn" onclick="toggleSettingsMenu()" aria-label="Abrir ajustes">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2Z"/></svg>
+    </button>
+  </header>
+  <div class="hero">
+    <h1>Lanny Stilit</h1>
+    <p>Make-up &amp; Hair Stylist</p>
+    <div class="rule"></div>
+  </div>
+  <div class="wrap">
+    <div class="tabs" role="tablist" aria-label="Catálogo">
+      <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-catalog-tab="makeup" onclick="openTab(event, 'makeup')">Maquiagem</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-catalog-tab="hair" onclick="openTab(event, 'hair')">Cabelo</button>
+    </div>
+    <div class="search-box">
+      <label class="field-hint" for="catalog-search" style="display:block;text-align:center;margin-bottom:6px">Buscar no catálogo</label>
+      <input type="search" id="catalog-search" placeholder="Ex.: noiva, trança, social..." oninput="onCatalogSearch(this.value)">
+    </div>
+    <div id="makeup" class="catalog-section active">
+      <h2 class="section-title">A Arte da Maquiagem</h2>
+      <div class="grid" id="makeup-grid"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+    </div>
+    <div id="hair" class="catalog-section">
+      <h2 class="section-title">Penteados Exclusivos</h2>
+      <div class="grid" id="hair-grid"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+    </div>
+    <p class="footer-text">© 2026 Lanny Stilit</p>
+  </div>
+</div>
+
+<!-- TELA AGENDAMENTO -->
+<div id="booking-screen" class="screen">
+  <div class="panel-header">
+    <button type="button" class="back-btn" onclick="navigateToMainFromBooking()" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h3>Solicitar Agendamento</h3>
+  </div>
+  <div class="panel-body">
+    <form class="edit-card" onsubmit="event.preventDefault();processBooking()">
+      <h4>Seus Dados</h4>
+      <div class="form-group"><label for="booking-name">Nome Completo *</label><input type="text" id="booking-name" autocomplete="name" required></div>
+      <div class="form-row">
+        <div class="form-group"><label for="booking-date">Data *</label><input type="date" id="booking-date" required></div>
+        <div class="form-group"><label for="booking-time">Horário *</label><input type="time" id="booking-time" required></div>
+      </div>
+      <div class="form-group"><label for="booking-phone">WhatsApp *</label>
+        <div class="phone-input-container"><span>+55</span><input type="tel" id="booking-phone" autocomplete="tel" inputmode="tel" oninput="maskPhone(this)" placeholder="(85) 99999-9999" required></div>
+      </div>
+      <div class="form-group"><label for="booking-type">Tipo</label>
+        <select id="booking-type" onchange="toggleDeliveryFields()">
+          <option value="studio">No Estúdio</option><option value="home">A Domicílio</option>
+        </select>
+      </div>
+      <div id="delivery-fields" style="display:none">
+        <div class="form-group"><label for="booking-address">Endereço</label><input type="text" id="booking-address" autocomplete="street-address"></div>
+        <div class="form-group"><label for="booking-neighborhood">Bairro</label><input type="text" id="booking-neighborhood"></div>
+      </div>
+      <div class="form-group"><label for="booking-desc">Descrição</label><textarea id="booking-desc" rows="3" placeholder="Qual serviço você deseja?"></textarea></div>
+      <button type="submit" class="save-btn" id="booking-submit-btn">Agendar</button>
+      <p class="field-hint" style="text-align:center;margin-top:10px">Ao agendar, você poderá avisar a Lanny no WhatsApp para confirmar.</p>
+    </form>
+  </div>
+</div>
+
+<!-- TELA MINHA EMPRESA -->
+<div id="aboutme-screen" class="screen">
+  <div class="panel-header">
+    <button type="button" class="back-btn" onclick="navigateToMainFromAbout()" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h3>Minha Empresa</h3>
+  </div>
+  <div class="panel-body">
+    <div class="profile-container">
+      <img id="company-profile-img" class="profile-img" alt="Lanny Stilit"
+        src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80"
+        onerror="if(window.imgError)imgError(this)" onclick="openLightboxFromCompany()">
+      <h2 class="profile-name">Lanny Stilit</h2>
+      <p class="profile-subtitle">Estética &amp; Visagismo</p>
+      <div class="profile-bio-box"><p id="company-profile-desc">Seja bem-vinda ao meu catálogo! Sou especialista em realçar sua beleza natural...</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- TELA PAINEL -->
+<div id="panel-screen" class="screen">
+  <div class="panel-header">
+    <button type="button" class="back-btn" onclick="navigateToMain()" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h3>Painel de Controle</h3>
+    <span id="panel-user-email" class="user-status"></span>
+  </div>
+  <div class="panel-body wide">
+    <div class="horizontal-tabs" role="tablist" aria-label="Painel">
+      <button type="button" class="panel-tab-btn active" data-panel-tab="panel-appointments" onclick="switchPanelTab(event, 'panel-appointments')">Agenda</button>
+      <button type="button" class="panel-tab-btn" data-panel-tab="panel-make" onclick="switchPanelTab(event, 'panel-make')">Make</button>
+      <button type="button" class="panel-tab-btn" data-panel-tab="panel-hair" onclick="switchPanelTab(event, 'panel-hair')">Cabelo</button>
+      <button type="button" class="panel-tab-btn" data-panel-tab="panel-company" onclick="switchPanelTab(event, 'panel-company')">Empresa</button>
+      <button type="button" class="panel-tab-btn" data-panel-tab="panel-finance" onclick="switchPanelTab(event, 'panel-finance')">Financeiro</button>
+    </div>
+
+    <div id="panel-appointments" class="panel-section active">
+      <div class="summary-grid" id="agenda-summary"></div>
+      <div class="chip-row" role="group" aria-label="Filtrar agenda">
+        <button type="button" class="chip active" data-agenda-filter="all" onclick="setAgendaFilter('all')">Todas</button>
+        <button type="button" class="chip" data-agenda-filter="today" onclick="setAgendaFilter('today')">Hoje</button>
+        <button type="button" class="chip" data-agenda-filter="upcoming" onclick="setAgendaFilter('upcoming')">Próximas</button>
+        <button type="button" class="chip" data-agenda-filter="past" onclick="setAgendaFilter('past')">Passadas</button>
+        <input type="search" id="agenda-search" placeholder="Buscar por nome ou telefone" aria-label="Buscar na agenda" oninput="onAgendaSearch(this.value)">
+      </div>
+      <div id="appointments-list"></div>
+    </div>
+
+    <div id="panel-make" class="panel-section">
+      <div class="edit-card">
+        <h4 id="form-make-title">Nova Postagem Maquiagem</h4>
+        <input type="hidden" id="edit-make-id">
+        <div class="image-group"><label for="input-img-make1">Foto 1 (Principal)</label><img class="image-preview" id="preview-make1" alt="Prévia da foto 1 de maquiagem"><input type="text" id="input-img-make1" placeholder="Cole URL da imagem 1" oninput="updatePreview('make',1)"><div class="image-actions"><button type="button" class="mini-btn btn-grey" onclick="abrirGaleria('make', 1)">Escolher Foto 1</button><button type="button" class="mini-btn btn-outline" onclick="clearPhoto('make',1)">Remover</button></div></div>
+        <div class="image-group"><label for="input-img-make2">Foto 2</label><img class="image-preview" id="preview-make2" alt="Prévia da foto 2 de maquiagem"><input type="text" id="input-img-make2" placeholder="Cole URL da imagem 2" oninput="updatePreview('make',2)"><div class="image-actions"><button type="button" class="mini-btn btn-grey" onclick="abrirGaleria('make', 2)">Escolher Foto 2</button><button type="button" class="mini-btn btn-outline" onclick="clearPhoto('make',2)">Remover</button></div></div>
+        <div class="image-group"><label for="input-img-make3">Foto 3</label><img class="image-preview" id="preview-make3" alt="Prévia da foto 3 de maquiagem"><input type="text" id="input-img-make3" placeholder="Cole URL da imagem 3" oninput="updatePreview('make',3)"><div class="image-actions"><button type="button" class="mini-btn btn-grey" onclick="abrirGaleria('make', 3)">Escolher Foto 3</button><button type="button" class="mini-btn btn-outline" onclick="clearPhoto('make',3)">Remover</button></div></div>
+        <div class="image-group"><label for="input-img-make4">Foto 4</label><img class="image-preview" id="preview-make4" alt="Prévia da foto 4 de maquiagem"><input type="text" id="input-img-make4" placeholder="Cole URL da imagem 4" oninput="updatePreview('make',4)"><div class="image-actions"><button type="button" class="mini-btn btn-grey" onclick="abrirGaleria('make', 4)">Escolher Foto 4</button><button type="button" class="mini-btn btn-outline" onclick="clearPhoto('make',4)">Remover</button></div></div>
+        <div class="form-group"><label for="input-title-make1">Título</label><input type="text" id="input-title-make1"></div>
+        <div class="form-group"><label for="input-desc-make1">Descrição</label><textarea id="input-desc-make1"></textarea></div>
+        <div class="form-group"><label for="input-price-make1">Preço</label><input type="text" id="input-price-make1" inputmode="decimal" placeholder="Ex.: 150,00 ou Sob Consulta"></div>
+        <div class="form-actions">
+          <button type="button" class="save-btn" id="save-make-btn" onclick="saveMakeupChanges()">Salvar</button>
+          <button type="button" class="save-btn ghost" id="cancel-make-btn" style="display:none" onclick="clearMakeFields()">Cancelar edição</button>
+        </div>
+      </div>
+      <h4 class="serif" style="font-size:1.4rem;margin-bottom:12px">Postagens</h4>
+      <p class="order-hint">Organize a ordem com as setas <b>&uarr;</b> <b>&darr;</b> de cada postagem (ou <b>&#10514;</b> para levar ao topo). A postagem n&ordm; 1 aparece primeiro no cat&aacute;logo e a ordem fica salva.</p>
+      <div class="chip-row" role="group" aria-label="Organizar postagens de maquiagem">
+        <button type="button" class="chip" onclick="sortPostsBy('make','recent')">Mais recentes</button>
+        <button type="button" class="chip" onclick="sortPostsBy('make','old')">Mais antigas</button>
+        <button type="button" class="chip" onclick="sortPostsBy('make','name')">Nome A&ndash;Z</button>
+        <button type="button" class="chip" onclick="sortPostsBy('make','price')">Menor pre&ccedil;o</button>
+      </div>
+      <div id="manager-makeup-list"></div>
+    </div>
+
+    <div id="panel-hair" class="panel-section">
+      <div class="edit-card">
+        <h4 id="form-hair-title">Nova Postagem Cabelo</h4>
+        <input type="hidden" id="edit-hair-id">
+        <div class="image-group"><label for="input-img-hair1">Foto 1 (Principal)</label><img class="image-preview" id="preview-hair1" alt="Prévia da foto 1 de cabelo"><input type="text" id="input-img-hair1" placeholder="Cole URL da imagem 1" oninput="updatePreview('hair',1)"><div class="image-actions"><button type="button" class="mini-btn btn-grey" onclick="abrirGaleria('hair', 1)">Escolher Foto 1</button><button type="button" class="mini-btn btn-outline" onclick="clearPhoto('hair',1)">Remover</button></div></div>
+        <div class="image-group"><label for="input-img-hair2">Foto 2</label><img class="image-preview" id="preview-hair2" alt="Prévia da foto 2 de cabelo"><input type="text" id="input-img-hair2" placeholder="Cole URL da imagem 2" oninput="updatePreview('hair',2)"><div class="image-actions"><button type="button" class="mini-btn btn-grey" onclick="abrirGaleria('hair', 2)">Escolher Foto 2</button><button type="button" class="mini-btn btn-outline" onclick="clearPhoto('hair',2)">Remover</button></div></div>
+        <div class="image-group"><label for="input-img-hair3">Foto 3</label><img class="image-preview" id="preview-hair3" alt="Prévia da foto 3 de cabelo"><input type="text" id="input-img-hair3" placeholder="Cole URL da imagem 3" oninput="updatePreview('hair',3)"><div class="image-actions"><button type="button" class="mini-btn btn-grey" onclick="abrirGaleria('hair', 3)">Escolher Foto 3</button><button type="button" class="mini-btn btn-outline" onclick="clearPhoto('hair',3)">Remover</button></div></div>
+        <div class="image-group"><label for="input-img-hair4">Foto 4</label><img class="image-preview" id="preview-hair4" alt="Prévia da foto 4 de cabelo"><input type="text" id="input-img-hair4" placeholder="Cole URL da imagem 4" oninput="updatePreview('hair',4)"><div class="image-actions"><button type="button" class="mini-btn btn-grey" onclick="abrirGaleria('hair', 4)">Escolher Foto 4</button><button type="button" class="mini-btn btn-outline" onclick="clearPhoto('hair',4)">Remover</button></div></div>
+        <div class="form-group"><label for="input-title-hair1">Título</label><input type="text" id="input-title-hair1"></div>
+        <div class="form-group"><label for="input-desc-hair1">Descrição</label><textarea id="input-desc-hair1"></textarea></div>
+        <div class="form-group"><label for="input-price-hair1">Preço</label><input type="text" id="input-price-hair1" inputmode="decimal" placeholder="Ex.: 120,00 ou Sob Consulta"></div>
+        <div class="form-actions">
+          <button type="button" class="save-btn" id="save-hair-btn" onclick="saveHairChanges()">Salvar</button>
+          <button type="button" class="save-btn ghost" id="cancel-hair-btn" style="display:none" onclick="clearHairFields()">Cancelar edição</button>
+        </div>
+      </div>
+      <h4 class="serif" style="font-size:1.4rem;margin-bottom:12px">Postagens</h4>
+      <p class="order-hint">Organize a ordem com as setas <b>&uarr;</b> <b>&darr;</b> de cada postagem (ou <b>&#10514;</b> para levar ao topo). A postagem n&ordm; 1 aparece primeiro no cat&aacute;logo e a ordem fica salva.</p>
+      <div class="chip-row" role="group" aria-label="Organizar postagens de cabelo">
+        <button type="button" class="chip" onclick="sortPostsBy('hair','recent')">Mais recentes</button>
+        <button type="button" class="chip" onclick="sortPostsBy('hair','old')">Mais antigas</button>
+        <button type="button" class="chip" onclick="sortPostsBy('hair','name')">Nome A&ndash;Z</button>
+        <button type="button" class="chip" onclick="sortPostsBy('hair','price')">Menor pre&ccedil;o</button>
+      </div>
+      <div id="manager-hair-list"></div>
+    </div>
+
+    <div id="panel-company" class="panel-section">
+      <div class="edit-card">
+        <h4>Editar Empresa</h4>
+        <div class="form-group"><label for="input-img-company">Foto URL</label>
+          <img class="image-preview" id="preview-company" alt="Prévia da foto da empresa">
+          <input type="text" id="input-img-company" value="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80" oninput="updatePreview('company')">
+        </div>
+        <div class="image-actions" style="margin-bottom:16px">
+          <button type="button" class="mini-btn btn-grey" onclick="abrirGaleria('company')">Adicionar foto da galeria</button>
+          <button type="button" class="mini-btn btn-outline" onclick="clearPhoto('company')">Remover</button>
+        </div>
+        <div class="form-group"><label for="input-desc-company">Biografia</label><textarea id="input-desc-company">Seja bem-vinda ao meu catálogo! Sou especialista em realçar sua beleza natural...</textarea></div>
+        <button type="button" class="save-btn" id="save-company-btn" onclick="saveCompanyChanges()">Salvar Empresa</button>
+      </div>
+    </div>
+
+    <div id="panel-finance" class="panel-section">
+      <div class="finance-card">
+        <div class="finance-title">Resumo Financeiro</div>
+        <div class="filter-box"><label for="finance-month-filter">Filtrar Mês:</label>
+          <input type="month" id="finance-month-filter" onchange="renderFinanceiro()">
+          <button type="button" class="mini-btn" style="background:var(--accent)" onclick="renderFinanceiro()">Filtrar</button>
+          <button type="button" class="mini-btn btn-grey" style="flex:none" onclick="setFinanceMonth('current')">Mês atual</button>
+          <button type="button" class="mini-btn btn-grey" style="flex:none" onclick="setFinanceMonth('all')">Todos os meses</button>
+        </div>
+        <div class="finance-grid" id="finance-summary"></div>
+        <div class="total-receita" id="total-receita-mes" style="margin-top:14px">Total do mês: R$ 0,00</div>
+      </div>
+      <div class="finance-card">
+        <div class="finance-title">Sangria (Retirada)</div>
+        <div class="sangria-box">
+          <input type="text" inputmode="decimal" id="sangria-valor" placeholder="Valor R$ (ex.: 100,00)" aria-label="Valor da sangria">
+          <input type="text" id="sangria-desc" placeholder="Descrição" aria-label="Descrição da sangria">
+          <input type="date" id="sangria-data" aria-label="Data da sangria">
+          <button type="button" class="mini-btn btn-danger" id="sangria-btn" onclick="registrarSangria()">Registrar Sangria</button>
+        </div>
+        <div id="lista-sangrias"></div>
+      </div>
+      <div class="finance-card">
+        <div class="finance-title">Agenda Concluída (Pagamentos)</div>
+        <div id="completed-list-finance"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EDITAR AGENDAMENTO -->
+<div id="edit-appointment-modal" class="modal-overlay" role="dialog" aria-label="Editar agendamento">
+  <div class="modal-card wide">
+    <h3>Editar Agendamento</h3>
+    <input type="hidden" id="edit-app-id">
+    <div class="form-group"><label for="edit-app-name">Nome</label><input type="text" id="edit-app-name"></div>
+    <div class="form-row">
+      <div class="form-group"><label for="edit-app-date">Data</label><input type="date" id="edit-app-date"></div>
+      <div class="form-group"><label for="edit-app-time">Hora</label><input type="time" id="edit-app-time"></div>
+    </div>
+    <div class="form-group"><label for="edit-app-phone">WhatsApp</label>
+      <div class="phone-input-container"><span>+55</span><input type="tel" id="edit-app-phone" inputmode="tel" oninput="maskPhone(this)" placeholder="(85) 99999-9999"></div>
+    </div>
+    <div class="form-group"><label for="edit-app-type">Tipo</label>
+      <select id="edit-app-type" onchange="toggleEditDeliveryFields()"><option value="studio">Estúdio</option><option value="home">Domicílio</option></select>
+    </div>
+    <div id="edit-delivery-fields">
+      <div class="form-group"><label for="edit-app-address">Endereço</label><input type="text" id="edit-app-address"></div>
+      <div class="form-group"><label for="edit-app-neighborhood">Bairro</label><input type="text" id="edit-app-neighborhood"></div>
+    </div>
+    <div class="form-group"><label for="edit-app-desc">Observações</label><textarea id="edit-app-desc" rows="2"></textarea></div>
+    <div class="form-row">
+      <div class="form-group"><label for="edit-app-valor">Valor Total (R$)</label><input type="text" inputmode="decimal" id="edit-app-valor" placeholder="Ex.: 150,00" oninput="calcularCashbackSaldo()"></div>
+      <div class="form-group"><label for="edit-app-cashbackPercent">Desconto Cashback (%)</label><input type="text" inputmode="decimal" id="edit-app-cashbackPercent" placeholder="Ex.: 10" oninput="calcularCashbackSaldo()"></div>
+    </div>
+    <div class="form-group"><label for="edit-app-cashbackAmount">Saldo Cashback (R$)</label><input type="text" id="edit-app-cashbackAmount" readonly style="background:var(--surface-2)"></div>
+    <div class="modal-actions">
+      <button type="button" class="save-btn green" id="save-appointment-btn" onclick="saveAppointmentChanges()">Salvar</button>
+      <button type="button" class="save-btn ghost" onclick="closeEditModal()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<button type="button" id="fixed-booking-btn" class="booking-fixed-btn" onclick="navigateToBooking()">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M9 16l2 2 4-4"/></svg>
+  Agendar Horário
+</button>
+<div id="fixed-buttons-right" class="fixed-buttons-container">
+  <button type="button" id="notification-bubble" class="notification-bubble hidden-fixed" onclick="dismissNotification(event)">Novo Agendamento!</button>
+  <button type="button" id="fixed-settings-btn" class="settings-fixed-btn" onclick="toggleSettingsMenu()" aria-label="Abrir ajustes">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2Z"/></svg>
+  </button>
+</div>
+
+<div id="drawer-overlay" class="overlay-drawer"></div>
+<aside id="settings-drawer" class="settings-menu" aria-label="Ajustes">
+  <button type="button" class="close-menu-btn" onclick="toggleSettingsMenu()" aria-label="Fechar ajustes">&times;</button>
+  <h3>Ajustes</h3>
+  <a href="https://wa.me/558599415246?text=Ol%C3%A1" target="_blank" rel="noopener" class="whatsapp-trigger-btn">WHATSAPP <span aria-hidden="true">&#8250;</span></a>
+  <button type="button" class="panel-trigger-btn" onclick="navigateToAboutMe()">MINHA EMPRESA <span aria-hidden="true">&#8250;</span></button>
+  <div id="dynamic-login-logout"></div>
+</aside>
+
+<div id="login-modal" class="modal-overlay" role="dialog" aria-label="Acesso restrito">
+  <div class="modal-card">
+    <h3>Acesso Restrito</h3>
+    <label class="field-hint" for="login-email" style="display:block;margin-bottom:6px">E-mail</label>
+    <input type="email" id="login-email" class="login-input" placeholder="E-mail" autocomplete="username">
+    <label class="field-hint" for="login-password" style="display:block;margin-bottom:6px">Senha</label>
+    <input type="password" id="login-password" class="login-input" placeholder="Senha" autocomplete="current-password">
+    <button type="button" class="save-btn" id="login-btn" onclick="loginFirebase()">Entrar no Painel</button>
+    <div class="modal-actions"><button type="button" class="save-btn ghost" onclick="fecharModalLogin()">Cancelar</button></div>
+    <div id="login-error-msg" class="login-error" role="alert"></div>
+  </div>
+</div>
+
+<div id="booking-success-modal" class="modal-overlay" role="dialog" aria-label="Agendamento solicitado">
+  <div class="modal-card">
+    <h3>Agendamento solicitado!</h3>
+    <p class="modal-text" id="booking-success-text"></p>
+    <div class="modal-actions">
+      <a class="save-btn wa" id="booking-success-wa" href="https://wa.me/558599415246" target="_blank" rel="noopener">Avisar no WhatsApp</a>
+      <button type="button" class="save-btn ghost" onclick="closeBookingSuccess()">Voltar ao catálogo</button>
+    </div>
+  </div>
+</div>
+
+<div id="confirm-modal" class="modal-overlay" role="dialog" aria-label="Confirmação">
+  <div class="modal-card">
+    <h3 id="confirm-title">Confirmar</h3>
+    <p id="confirm-text" class="modal-text"></p>
+    <div id="confirm-input-wrap" style="display:none;margin-top:16px">
+      <input type="text" inputmode="decimal" id="confirm-input" class="login-input" placeholder="Valor recebido R$ (ex.: 150,00)" aria-label="Valor recebido">
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="save-btn" id="confirm-ok">Confirmar</button>
+      <button type="button" class="save-btn ghost" id="confirm-cancel">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
 <script>
-    // ==================== CONFIGURAÇÃO FIREBASE (MANTIDA) ====================
-    const firebaseConfig = {
+/* ================= FIREBASE (mesmo projeto e coleções do original) ================= */
+var firebaseConfig = {
         apiKey: "AIzaSyCWJPvkRuSQMuuVDhdfH6oyLrPPKeAm3n0",
         authDomain: "catalog-lanny-stilit.firebaseapp.com",
         projectId: "catalog-lanny-stilit",
@@ -263,288 +625,1278 @@
         messagingSenderId: "53044575318",
         appId: "1:53044575318:web:0e1f91217379c378a30ff7"
     };
-    firebase.initializeApp(firebaseConfig);
-    const db = firebase.firestore();
-    const auth = firebase.auth();
-    
-    let listMakeup = [], listHair = [], listAppointments = [], completedAppointments = [], sangrias = [];
-    let companyData = { img: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80", bio: "Seja bem-vinda ao meu catálogo! Sou especialista em realçar sua beleza natural..." };
-    let currentUser = null;
+var db = null, auth = null;
+try {
+  if (typeof firebase === "undefined") throw new Error("Firebase não carregou");
+  firebase.initializeApp(firebaseConfig);
+  db = firebase.firestore();
+  auth = firebase.auth();
+} catch (e) { console.error(e); }
 
-    // ========== LIGHTBOX ZOOM + SWIPE ==========
-    let lightboxImages = [];
-    let currentLightboxIndex = 0;
-    let scale = 1, translateX = 0, translateY = 0;
-    let initialDistance = 0, initialScale = 1;
-    let startX = 0, startY = 0;
-    let isDragging = false;
-    let lastTap = 0;
+var listMakeup = [], listHair = [], listAppointments = [], completedAppointments = [], sangrias = [];
+var companyData = { img: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80",
+  bio: "Seja bem-vinda ao meu catálogo! Sou especialista em realçar sua beleza natural..." };
+var currentUser = null;
+var catalogSearch = "", agendaFilter = "all", agendaSearch = "";
+var publicUnsubs = [], privateUnsubs = [], privateFirstSnapshot = true, publicLoaded = false;
+var PLACEHOLDER_IMG = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="680"><rect width="100%" height="100%" fill="#f4ece6"/><text x="50%" y="50%" font-family="Georgia,serif" font-size="44" fill="#a97a1e" text-anchor="middle">Lanny Stilit</text></svg>');
 
-    const lightboxImg = document.getElementById('lightbox-img');
-    const lightboxWrapper = document.getElementById('lightbox-wrapper');
-    const modal = document.getElementById('lightbox-modal');
-    const counterSpan = document.getElementById('lightbox-counter');
+function $(id){ return document.getElementById(id); }
+function esc(v){ return String(v == null ? "" : v).replace(/[&<>"']/g, function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+/* Valor em reais no padrão brasileiro: 1.250,50 */
+function money(v){
+  var n = parseFloat(v) || 0;
+  return n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+/* Aceita "150", "150,00", "1.250,50", "R$ 150,00" e "150.00" */
+function parseMoneyBR(v){
+  if (typeof v === "number") return isNaN(v) ? 0 : v;
+  var s = String(v == null ? "" : v).replace(/[R$\s]/g, "");
+  if (!s) return 0;
+  if (s.indexOf(",") !== -1) s = s.replace(/\./g, "").replace(",", ".");
+  var n = parseFloat(s);
+  return isNaN(n) ? 0 : n;
+}
+function clamp(n, min, max){ return Math.min(max, Math.max(min, n)); }
+/* Data local (não UTC): à noite em Fortaleza o UTC já virou o dia seguinte */
+function localISODate(d){
+  d = d || new Date();
+  var m = String(d.getMonth() + 1).padStart(2, "0"), day = String(d.getDate()).padStart(2, "0");
+  return d.getFullYear() + "-" + m + "-" + day;
+}
+function currentMonthLocal(){ return localISODate().slice(0, 7); }
+function dateBR(iso){ return String(iso || "").split("-").reverse().join("/"); }
+function tsValue(v){
+  if (!v) return 0;
+  if (typeof v.toMillis === "function") return v.toMillis();
+  if (v instanceof Date) return v.getTime();
+  var t = new Date(v).getTime();
+  return isNaN(t) ? 0 : t;
+}
+function setBusy(btn, busy, busyLabel){
+  if (!btn) return;
+  if (busy){ btn.dataset.label = btn.textContent; btn.disabled = true;
+    if (busyLabel) btn.textContent = busyLabel; }
+  else { btn.disabled = false; if (btn.dataset.label) btn.textContent = btn.dataset.label; }
+}
+function imgError(el){ if (!el.dataset.fallback){ el.dataset.fallback = "1"; el.src = PLACEHOLDER_IMG; } }
 
-    function resetTransform() {
-        scale = 1;
-        translateX = 0;
-        translateY = 0;
-        applyTransform();
+var toastTimer = null;
+function toast(msg){
+  var t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 3400);
+}
+/* Diálogos próprios dentro da página (alert/confirm/prompt não funcionam no app) */
+function askDialog(text, okLabel){
+  return new Promise(function(resolve){
+    $("confirm-title").textContent = "Confirmar";
+    $("confirm-text").textContent = text;
+    $("confirm-input-wrap").style.display = "none";
+    $("confirm-ok").textContent = okLabel || "Confirmar";
+    $("confirm-modal").style.display = "flex";
+    function done(v){ $("confirm-modal").style.display = "none";
+      $("confirm-modal").onclick = null; resolve(v); }
+    $("confirm-ok").onclick = function(){ done(true); };
+    $("confirm-cancel").onclick = function(){ done(false); };
+    $("confirm-modal").onclick = function(e){ if (e.target === $("confirm-modal")) done(false); };
+  });
+}
+function valueDialog(text){
+  return new Promise(function(resolve){
+    $("confirm-title").textContent = text;
+    $("confirm-text").textContent = "";
+    $("confirm-input-wrap").style.display = "block";
+    $("confirm-input").value = "";
+    $("confirm-ok").textContent = "Confirmar";
+    $("confirm-modal").style.display = "flex";
+    setTimeout(function(){ $("confirm-input").focus(); }, 50);
+    function done(v){ $("confirm-modal").style.display = "none";
+      $("confirm-modal").onclick = null; $("confirm-input").onkeydown = null; resolve(v); }
+    $("confirm-ok").onclick = function(){ done($("confirm-input").value); };
+    $("confirm-cancel").onclick = function(){ done(null); };
+    $("confirm-modal").onclick = function(e){ if (e.target === $("confirm-modal")) done(null); };
+    $("confirm-input").onkeydown = function(e){ if (e.key === "Enter") done($("confirm-input").value); };
+  });
+}
+
+/* ================= FOTO AMPLIADA: zoom, arrasto, swipe, duplo toque/clique ================= */
+var lightboxImages = [], currentLightboxIndex = 0;
+var scale = 1, translateX = 0, translateY = 0, initialDistance = 0, initialScale = 1;
+var startX = 0, startY = 0, isDragging = false, lastTap = 0, touchMoved = 0, touchCount = 0;
+var mouseDown = false, mouseMoved = 0;
+var lightboxImg = $("lightbox-img"), lightboxWrapper = $("lightbox-wrapper"),
+    modal = $("lightbox-modal"), counterSpan = $("lightbox-counter");
+
+function applyTransform(){ if (lightboxImg) lightboxImg.style.transform =
+  "translate(" + translateX + "px," + translateY + "px) scale(" + scale + ")"; }
+function resetTransform(){ scale = 1; translateX = 0; translateY = 0; applyTransform(); }
+function updateCounter(){ if (counterSpan) counterSpan.innerText =
+  (currentLightboxIndex + 1) + " / " + lightboxImages.length; }
+function loadLightboxImage(){
+  if (lightboxImages.length && lightboxImg){
+    delete lightboxImg.dataset.fallback;
+    lightboxImg.onerror = function(){ imgError(lightboxImg); };
+    lightboxImg.src = lightboxImages[currentLightboxIndex];
+    resetTransform(); updateCounter();
+  }
+}
+function openLightbox(imagesArray, startIndex){
+  if (!imagesArray || !imagesArray.length) return;
+  lightboxImages = imagesArray.slice();
+  currentLightboxIndex = clamp(startIndex || 0, 0, lightboxImages.length - 1);
+  loadLightboxImage();
+  modal.style.display = "block";
+  document.body.style.overflow = "hidden";
+}
+function closeFullscreen(){ modal.style.display = "none"; document.body.style.overflow = ""; resetTransform(); }
+function closeLightboxOnBackground(e){ if (e.target === modal || e.target === lightboxWrapper) closeFullscreen(); }
+function nextImage(){ if (!lightboxImages.length) return;
+  currentLightboxIndex = (currentLightboxIndex + 1) % lightboxImages.length; loadLightboxImage(); }
+function prevImage(){ if (!lightboxImages.length) return;
+  currentLightboxIndex = (currentLightboxIndex - 1 + lightboxImages.length) % lightboxImages.length; loadLightboxImage(); }
+function handleTouchStart(e){
+  touchCount = e.touches.length; touchMoved = 0;
+  if (e.touches.length === 2){
+    e.preventDefault();
+    initialDistance = Math.hypot(e.touches[0].clientX - e.touches[1].clientX,
+                                 e.touches[0].clientY - e.touches[1].clientY);
+    initialScale = scale;
+  } else if (e.touches.length === 1){
+    startX = e.touches[0].clientX; startY = e.touches[0].clientY; isDragging = true;
+  }
+}
+function handleTouchMove(e){
+  if (e.touches.length === 2 && initialDistance > 0){
+    e.preventDefault(); touchMoved = 99;
+    var d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX,
+                       e.touches[0].clientY - e.touches[1].clientY);
+    scale = clamp(initialScale * (d / initialDistance), 1, 3.5);
+    if (scale === 1){ translateX = 0; translateY = 0; }
+    applyTransform();
+  } else if (e.touches.length === 1 && isDragging && scale > 1){
+    e.preventDefault();
+    var dx = e.touches[0].clientX - startX, dy = e.touches[0].clientY - startY;
+    touchMoved += Math.abs(dx) + Math.abs(dy);
+    translateX += dx; translateY += dy;
+    var mx = (lightboxImg.clientWidth * (scale - 1)) / 2;
+    var my = (lightboxImg.clientHeight * (scale - 1)) / 2;
+    translateX = clamp(translateX, -mx, mx);
+    translateY = clamp(translateY, -my, my);
+    applyTransform();
+    startX = e.touches[0].clientX; startY = e.touches[0].clientY;
+  } else if (e.touches.length === 1 && scale === 1 && isDragging && lightboxImages.length > 1){
+    var swipe = e.touches[0].clientX - startX;
+    touchMoved = Math.abs(swipe);
+    if (Math.abs(swipe) > 40){ if (swipe > 0) prevImage(); else nextImage(); isDragging = false; e.preventDefault(); }
+  }
+}
+function handleTouchEnd(){
+  isDragging = false; initialDistance = 0;
+  /* Duplo toque só com um dedo e sem arrastar (pinça não reseta o zoom) */
+  if (touchCount === 1 && touchMoved < 10){
+    var now = Date.now();
+    if (now - lastTap < 300){ if (scale > 1) resetTransform(); else { scale = 2.5; applyTransform(); } lastTap = 0; }
+    else lastTap = now;
+  }
+  touchCount = 0;
+}
+if (lightboxWrapper){
+  lightboxWrapper.addEventListener("touchstart", handleTouchStart, { passive: false });
+  lightboxWrapper.addEventListener("touchmove", handleTouchMove, { passive: false });
+  lightboxWrapper.addEventListener("touchend", handleTouchEnd);
+  lightboxWrapper.addEventListener("touchcancel", handleTouchEnd);
+  lightboxWrapper.addEventListener("dblclick", function(){
+    if (scale > 1) resetTransform(); else { scale = 2.5; applyTransform(); } });
+  lightboxWrapper.addEventListener("wheel", function(e){
+    e.preventDefault();
+    scale = clamp(scale + (e.deltaY < 0 ? 0.25 : -0.25), 1, 3.5);
+    if (scale === 1){ translateX = 0; translateY = 0; }
+    applyTransform();
+  }, { passive: false });
+  lightboxWrapper.addEventListener("mousedown", function(e){
+    mouseDown = true; mouseMoved = 0; startX = e.clientX; startY = e.clientY; });
+  lightboxWrapper.addEventListener("mousemove", function(e){
+    if (!mouseDown || scale <= 1) return;
+    mouseMoved += Math.abs(e.clientX - startX) + Math.abs(e.clientY - startY);
+    translateX += e.clientX - startX; translateY += e.clientY - startY;
+    var mx = (lightboxImg.clientWidth * (scale - 1)) / 2;
+    var my = (lightboxImg.clientHeight * (scale - 1)) / 2;
+    translateX = clamp(translateX, -mx, mx); translateY = clamp(translateY, -my, my);
+    applyTransform(); startX = e.clientX; startY = e.clientY;
+  });
+  ["mouseup", "mouseleave"].forEach(function(ev){
+    lightboxWrapper.addEventListener(ev, function(){ mouseDown = false; }); });
+}
+
+/* ================= CATÁLOGO ================= */
+function getImagesArray(item){
+  return [item.img1, item.img2, item.img3, item.img4]
+    .filter(function(img){ return img && String(img).trim() !== ""; });
+}
+function normalizeImages(data){
+  if (data.img && !data.img1) data.img1 = data.img;
+  data.img1 = data.img1 || ""; data.img2 = data.img2 || "";
+  data.img3 = data.img3 || ""; data.img4 = data.img4 || "";
+  return data;
+}
+/* Ordem manual salva no Firebase no campo "ordem" (1 = primeira do catálogo).
+   Postagens ainda sem "ordem" (antigas ou criadas em outra versão) ficam
+   depois das ordenadas, da mais recente para a mais antiga, como antes. */
+function postOrder(item){
+  if (item.ordem === null || item.ordem === undefined || item.ordem === "") return null;
+  var n = Number(item.ordem);
+  return isFinite(n) ? n : null;
+}
+function sortPosts(list){
+  return list.slice().sort(function(a, b){
+    var oa = postOrder(a), ob = postOrder(b);
+    if (oa !== null && ob !== null && oa !== ob) return oa - ob;
+    if (oa !== null && ob === null) return -1;
+    if (oa === null && ob !== null) return 1;
+    return tsValue(b.createdAt) - tsValue(a.createdAt);
+  });
+}
+function matchesSearch(item){
+  if (!catalogSearch) return true;
+  var hay = ((item.title || "") + " " + (item.desc || "")).toLowerCase();
+  return hay.indexOf(catalogSearch) !== -1;
+}
+function renderMainGrid(gridId, items){
+  var grid = $(gridId); if (!grid) return;
+  var visible = items.filter(matchesSearch);
+  if (!visible.length){
+    grid.innerHTML = '<div class="empty">' +
+      (catalogSearch ? "Nada encontrado para essa busca." : "Nenhum item encontrado") + "</div>";
+    return;
+  }
+  grid.innerHTML = visible.map(function(item){
+    var images = getImagesArray(item);
+    var thumbs = "";
+    if (images.length > 1){
+      thumbs = '<div class="thumbnails">' + images.map(function(img, idx){
+        return '<button type="button" aria-label="Ver foto ' + (idx + 1) + ' de ' + esc(item.title) +
+          '" onclick="swapImage(event,\'' + item.id + '\',' + idx + ')">' +
+          '<img src="' + esc(img) + '" alt="" loading="lazy" onerror="imgError(this)" class="' +
+          (idx === 0 ? "active-thumb" : "") + '"></button>';
+      }).join("") + "</div>";
     }
-    function applyTransform() {
-        if(lightboxImg) lightboxImg.style.transform = `translate(${translateX}px, ${translateY}px) scale(${scale})`;
-    }
-    function updateCounter() { if(counterSpan) counterSpan.innerText = `${currentLightboxIndex+1} / ${lightboxImages.length}`; }
-    function loadLightboxImage() {
-        if(lightboxImages.length && lightboxImg) {
-            lightboxImg.src = lightboxImages[currentLightboxIndex];
-            resetTransform();
-            updateCounter();
+    var counter = images.length > 1
+      ? '<div class="photo-counter">' + images.length + " fotos</div>" : "";
+    return '<article class="card" data-card-id="' + item.id + '" data-current="0">' +
+      '<div class="card-gallery">' + counter +
+      '<img id="main-img-' + item.id + '" src="' + esc(images[0] || PLACEHOLDER_IMG) + '" alt="' + esc(item.title) +
+      '" loading="lazy" onerror="imgError(this)" onclick="openLightboxFromCard(event,\'' + item.id + '\')">' +
+      thumbs + "</div>" +
+      '<div class="card-info"><h3>' + esc(item.title) + "</h3><p>" + esc(item.desc) + "</p>" +
+      (item.price ? '<span class="card-price">' + esc(item.price) + "</span>" : "") +
+      "</div></article>";
+  }).join("");
+}
+function renderCatalogs(){
+  renderMainGrid("makeup-grid", listMakeup);
+  renderMainGrid("hair-grid", listHair);
+}
+function onCatalogSearch(v){ catalogSearch = String(v || "").trim().toLowerCase(); renderCatalogs(); }
+function findItemById(id){
+  return listMakeup.concat(listHair).find(function(i){ return i.id === id; });
+}
+function openLightboxFromCard(event, itemId){
+  event.stopPropagation();
+  var item = findItemById(itemId);
+  var images = item ? getImagesArray(item) : [];
+  var card = event.currentTarget.closest(".card");
+  var index = card ? (parseInt(card.dataset.current, 10) || 0) : 0;
+  openLightbox(images.length ? images : [PLACEHOLDER_IMG], index);
+}
+function openLightboxFromCompany(){
+  var url = $("company-profile-img").src;
+  if (url) openLightbox([url], 0);
+}
+/* Miniatura troca a foto principal do card (antes abria direto a foto ampliada) */
+function swapImage(event, itemId, idx){
+  event.stopPropagation();
+  var item = findItemById(itemId); if (!item) return;
+  var images = getImagesArray(item); if (!images[idx]) return;
+  var mainImg = $("main-img-" + itemId); if (!mainImg) return;
+  var card = mainImg.closest(".card");
+  if (card) card.dataset.current = String(idx);
+  mainImg.style.opacity = "0.5";
+  var pre = new Image();
+  pre.onload = pre.onerror = function(){
+    delete mainImg.dataset.fallback;
+    mainImg.src = images[idx]; mainImg.style.opacity = "1";
+  };
+  pre.src = images[idx];
+  if (card){
+    card.querySelectorAll(".thumbnails img").forEach(function(t, i){
+      t.classList.toggle("active-thumb", i === idx); });
+  }
+}
+
+/* ================= DADOS: tempo real com reserva (fallback) =================
+   Sem orderBy na consulta: postagens antigas sem "createdAt" eram
+   excluídas pelo Firestore e sumiam do catálogo. Ordena aqui. */
+function applyCompany(data){
+  if (!data) return;
+  companyData = data;
+  if (data.img){ var img = $("company-profile-img");
+    delete img.dataset.fallback; img.onerror = function(){ imgError(img); }; img.src = data.img; }
+  if (data.bio) $("company-profile-desc").innerText = data.bio;
+  if ($("input-img-company") && document.activeElement !== $("input-img-company"))
+    $("input-img-company").value = data.img || "";
+  if ($("input-desc-company") && document.activeElement !== $("input-desc-company"))
+    $("input-desc-company").value = data.bio || "";
+  updatePreview("company");
+}
+function catalogError(){
+  var html = '<div class="empty">Não foi possível carregar o catálogo agora.<br><br>' +
+    '<button type="button" class="mini-btn btn-confirm" onclick="loadPublicData()">Tentar de novo</button></div>';
+  if (!listMakeup.length) $("makeup-grid").innerHTML = html;
+  if (!listHair.length) $("hair-grid").innerHTML = html;
+}
+function hideSplash(){
+  var splash = $("splash-screen");
+  if (splash && !splash.classList.contains("hidden")){
+    splash.classList.add("hidden");
+    setTimeout(function(){ splash.style.display = "none"; }, 550);
+  }
+}
+async function loadPublicData(){
+  if (!db){ catalogError(); hideSplash(); return; }
+  try {
+    var makeupSnapshot = await db.collection("makeup").get();
+    listMakeup = [];
+    makeupSnapshot.forEach(function(doc){ listMakeup.push(Object.assign({ id: doc.id }, normalizeImages(doc.data()))); });
+    listMakeup = sortPosts(listMakeup);
+    var hairSnapshot = await db.collection("hair").get();
+    listHair = [];
+    hairSnapshot.forEach(function(doc){ listHair.push(Object.assign({ id: doc.id }, normalizeImages(doc.data()))); });
+    listHair = sortPosts(listHair);
+    var companySnapshot = await db.collection("company").doc("profile").get();
+    if (companySnapshot.exists) applyCompany(companySnapshot.data());
+    publicLoaded = true;
+    renderCatalogs();
+    if (currentUser){ renderManagerList("manager-makeup-list", listMakeup, "make");
+                      renderManagerList("manager-hair-list", listHair, "hair"); }
+  } catch (error){ console.error(error); catalogError(); }
+  hideSplash();
+}
+function startPublicListeners(){
+  if (!db || publicUnsubs.length) return;
+  try {
+    publicUnsubs.push(db.collection("makeup").onSnapshot(function(snap){
+      listMakeup = []; snap.forEach(function(doc){
+        listMakeup.push(Object.assign({ id: doc.id }, normalizeImages(doc.data()))); });
+      listMakeup = sortPosts(listMakeup); publicLoaded = true;
+      renderMainGrid("makeup-grid", listMakeup);
+      if (currentUser) renderManagerList("manager-makeup-list", listMakeup, "make");
+      hideSplash();
+    }, function(e){ console.error(e); publicUnsubs = []; loadPublicData(); }));
+    publicUnsubs.push(db.collection("hair").onSnapshot(function(snap){
+      listHair = []; snap.forEach(function(doc){
+        listHair.push(Object.assign({ id: doc.id }, normalizeImages(doc.data()))); });
+      listHair = sortPosts(listHair); publicLoaded = true;
+      renderMainGrid("hair-grid", listHair);
+      if (currentUser) renderManagerList("manager-hair-list", listHair, "hair");
+      hideSplash();
+    }, function(e){ console.error(e); }));
+    publicUnsubs.push(db.collection("company").doc("profile").onSnapshot(function(doc){
+      if (doc.exists) applyCompany(doc.data());
+    }, function(e){ console.error(e); }));
+  } catch (e){ console.error(e); publicUnsubs = []; loadPublicData(); }
+}
+
+async function loadPrivateData(){
+  if (!currentUser || !db) return;
+  try {
+    var activeSnap = await db.collection("appointments").where("status", "==", "active").get();
+    listAppointments = [];
+    activeSnap.forEach(function(doc){ var d = doc.data();
+      if (d.cashbackPercent === undefined) d.cashbackPercent = 0;
+      listAppointments.push(Object.assign({ id: doc.id }, d)); });
+    var completedSnap = await db.collection("appointments").where("status", "==", "completed").get();
+    completedAppointments = [];
+    completedSnap.forEach(function(doc){ var d = doc.data();
+      if (d.cashbackPercent === undefined) d.cashbackPercent = 0;
+      completedAppointments.push(Object.assign({ id: doc.id }, d)); });
+    var sangriaSnap = await db.collection("sangrias").get();
+    sangrias = [];
+    sangriaSnap.forEach(function(doc){ sangrias.push(Object.assign({ id: doc.id }, doc.data())); });
+    renderManagerList("manager-makeup-list", listMakeup, "make");
+    renderManagerList("manager-hair-list", listHair, "hair");
+    renderAppointmentsList();
+    renderFinanceiro();
+  } catch (e){ console.error(e); toast("Não foi possível carregar os dados do painel."); }
+}
+function startPrivateListeners(){
+  if (!db || !currentUser || privateUnsubs.length) return;
+  privateFirstSnapshot = true;
+  try {
+    privateUnsubs.push(db.collection("appointments").where("status", "==", "active")
+      .onSnapshot(function(snap){
+        var isFirst = privateFirstSnapshot;
+        listAppointments = [];
+        snap.forEach(function(doc){ var d = doc.data();
+          if (d.cashbackPercent === undefined) d.cashbackPercent = 0;
+          listAppointments.push(Object.assign({ id: doc.id }, d)); });
+        renderAppointmentsList();
+        /* Avisa quando um agendamento novo chega com o painel aberto */
+        if (!isFirst && snap.docChanges().some(function(c){ return c.type === "added"; })){
+          $("notification-bubble").classList.remove("hidden-fixed");
+          toast("Novo agendamento recebido!");
         }
-    }
-    function openLightbox(imagesArray, startIndex) {
-        if(!imagesArray || imagesArray.length === 0) return;
-        lightboxImages = [...imagesArray];
-        currentLightboxIndex = Math.min(startIndex, lightboxImages.length-1);
-        loadLightboxImage();
-        modal.style.display = 'flex';
-        resetTransform();
-        document.body.style.overflow = 'hidden';
-    }
-    function closeFullscreen() {
-        modal.style.display = 'none';
-        document.body.style.overflow = '';
-        resetTransform();
-    }
-    function closeLightboxOnBackground(e) { if(e.target === modal) closeFullscreen(); }
-    function nextImage() {
-        if(lightboxImages.length === 0) return;
-        currentLightboxIndex = (currentLightboxIndex + 1) % lightboxImages.length;
-        loadLightboxImage();
-        resetTransform();
-    }
-    function prevImage() {
-        if(lightboxImages.length === 0) return;
-        currentLightboxIndex = (currentLightboxIndex - 1 + lightboxImages.length) % lightboxImages.length;
-        loadLightboxImage();
-        resetTransform();
-    }
-    // Touch events para zoom e arrasto
-    function handleTouchStart(e) {
-        if(lightboxImages.length <= 1) return;
-        const touches = e.touches;
-        if(touches.length === 2) {
-            e.preventDefault();
-            const dx = touches[0].clientX - touches[1].clientX;
-            const dy = touches[0].clientY - touches[1].clientY;
-            initialDistance = Math.hypot(dx, dy);
-            initialScale = scale;
-        } else if(touches.length === 1) {
-            startX = touches[0].clientX;
-            startY = touches[0].clientY;
-            isDragging = true;
-        }
-    }
-    function handleTouchMove(e) {
-        const touches = e.touches;
-        if(touches.length === 2 && initialDistance > 0) {
-            e.preventDefault();
-            const dx = touches[0].clientX - touches[1].clientX;
-            const dy = touches[0].clientY - touches[1].clientY;
-            const newDistance = Math.hypot(dx, dy);
-            let newScale = initialScale * (newDistance / initialDistance);
-            newScale = Math.min(3.5, Math.max(1, newScale));
-            if(newScale !== scale) {
-                scale = newScale;
-                applyTransform();
-            }
-        } else if(touches.length === 1 && isDragging && scale > 1) {
-            e.preventDefault();
-            const deltaX = touches[0].clientX - startX;
-            const deltaY = touches[0].clientY - startY;
-            translateX += deltaX;
-            translateY += deltaY;
-            const maxTranslateX = (lightboxImg.clientWidth * (scale - 1)) / 2;
-            const maxTranslateY = (lightboxImg.clientHeight * (scale - 1)) / 2;
-            translateX = Math.min(maxTranslateX, Math.max(-maxTranslateX, translateX));
-            translateY = Math.min(maxTranslateY, Math.max(-maxTranslateY, translateY));
-            applyTransform();
-            startX = touches[0].clientX;
-            startY = touches[0].clientY;
-        } else if(touches.length === 1 && scale === 1 && isDragging) {
-            // swipe horizontal
-            const deltaX = touches[0].clientX - startX;
-            if(Math.abs(deltaX) > 40) {
-                if(deltaX > 0) prevImage();
-                else nextImage();
-                isDragging = false;
-                e.preventDefault();
-            }
-        }
-    }
-    function handleTouchEnd() {
-        isDragging = false;
-        initialDistance = 0;
-        // double tap zoom
-        const now = Date.now();
-        if(now - lastTap < 300) {
-            if(scale > 1) resetTransform();
-            else { scale = 2.5; applyTransform(); }
-        }
-        lastTap = now;
-    }
-    if(lightboxWrapper) {
-        lightboxWrapper.addEventListener('touchstart', handleTouchStart, {passive: false});
-        lightboxWrapper.addEventListener('touchmove', handleTouchMove, {passive: false});
-        lightboxWrapper.addEventListener('touchend', handleTouchEnd);
-        lightboxWrapper.addEventListener('touchcancel', handleTouchEnd);
-    }
+        privateFirstSnapshot = false;
+      }, function(e){ console.error(e); stopPrivateListeners(); loadPrivateData(); }));
+    privateUnsubs.push(db.collection("appointments").where("status", "==", "completed")
+      .onSnapshot(function(snap){
+        completedAppointments = [];
+        snap.forEach(function(doc){ var d = doc.data();
+          if (d.cashbackPercent === undefined) d.cashbackPercent = 0;
+          completedAppointments.push(Object.assign({ id: doc.id }, d)); });
+        renderAppointmentsList(); renderFinanceiro();
+      }, function(e){ console.error(e); }));
+    privateUnsubs.push(db.collection("sangrias").onSnapshot(function(snap){
+      sangrias = [];
+      snap.forEach(function(doc){ sangrias.push(Object.assign({ id: doc.id }, doc.data())); });
+      renderFinanceiro();
+    }, function(e){ console.error(e); }));
+  } catch (e){ console.error(e); privateUnsubs = []; loadPrivateData(); }
+}
+function stopPrivateListeners(){
+  privateUnsubs.forEach(function(u){ try { u(); } catch (e) {} });
+  privateUnsubs = [];
+}
 
-    // ========== FUNÇÕES ORIGINAIS ADAPTADAS ==========
-    function getImagesArray(item) { return [item.img1, item.img2, item.img3, item.img4].filter(img => img && img.trim() !== ''); }
-    function renderMainGrid(gridId, items) {
-        const grid = document.getElementById(gridId);
-        if(!grid) return;
-        grid.innerHTML = '';
-        if(items.length === 0) { grid.innerHTML = '<div class="loading">Nenhum item encontrado</div>'; return; }
-        items.forEach(item => { 
-            const images = getImagesArray(item);
-            const mainImg = images[0] || '';
-            const totalPhotos = images.length;
-            let thumbnailsHtml = '';
-            if(totalPhotos > 1) {
-                thumbnailsHtml = `<div class="thumbnails">`;
-                images.forEach((img, idx) => {
-                    thumbnailsHtml += `<img src="${img}" onclick="openLightboxFromCard(event, '${item.id}', ${idx}, this.src)" class="${idx === 0 ? 'active-thumb' : ''}">`;
-                });
-                thumbnailsHtml += `</div>`;
-            }
-            const counterHtml = totalPhotos > 1 ? `<div class="photo-counter"><i class="fas fa-images"></i> ${totalPhotos} fotos</div>` : '';
-            const imagesDataAttr = JSON.stringify(images).replace(/"/g, '&quot;');
-            grid.innerHTML += `<div class="card" data-card-images='${imagesDataAttr}' data-card-id="${item.id}">
-                <div class="card-gallery">
-                    ${counterHtml}
-                    <img id="main-img-${item.id}" src="${mainImg}" onclick="openLightboxFromCard(event, '${item.id}', 0, this.src)">
-                    ${thumbnailsHtml}
-                </div>
-                <div class="card-info">
-                    <h3>${item.title}</h3>
-                    <p>${item.desc}</p>
-                    <p class="card-price">${item.price}</p>
-                </div>
-            </div>`; 
-        });
+/* ================= PAINEL: POSTAGENS ================= */
+var orderingBusy = { make: false, hair: false };
+function postListFor(type){ return type === "make" ? listMakeup : listHair; }
+function setPostList(type, list){ if (type === "make") listMakeup = list; else listHair = list; }
+function renderManagerList(managerId, items, type){
+  var list = $(managerId); if (!list) return;
+  if (!items.length){ list.innerHTML = '<div class="empty">Nenhuma postagem ainda.</div>'; return; }
+  var busy = orderingBusy[type];
+  list.innerHTML = items.map(function(item, idx){
+    var first = idx === 0, last = idx === items.length - 1;
+    return '<div class="manager-item"><div class="who">' +
+      '<span class="pos-badge" aria-label="Posição ' + (idx + 1) + '">' + (idx + 1) + "</span>" +
+      '<img src="' + esc(item.img1 || PLACEHOLDER_IMG) + '" alt="" loading="lazy" onerror="imgError(this)">' +
+      "<div><h5>" + esc(item.title) + "</h5><p>" + esc(item.price) + "</p></div></div>" +
+      '<div class="manager-actions">' +
+      '<div class="order-controls" role="group" aria-label="Ordem de ' + esc(item.title) + '">' +
+      '<button type="button" class="order-btn" data-move="top:' + item.id + '" title="Mover para o topo" aria-label="Mover ' + esc(item.title) + ' para o topo"' +
+        (first || busy ? " disabled" : "") + ' onclick="movePost(\'' + type + "','" + item.id + '\',\'top\')">&#10514;</button>' +
+      '<button type="button" class="order-btn" data-move="up:' + item.id + '" title="Subir" aria-label="Subir ' + esc(item.title) + '"' +
+        (first || busy ? " disabled" : "") + ' onclick="movePost(\'' + type + "','" + item.id + '\',-1)">&uarr;</button>' +
+      '<button type="button" class="order-btn" data-move="down:' + item.id + '" title="Descer" aria-label="Descer ' + esc(item.title) + '"' +
+        (last || busy ? " disabled" : "") + ' onclick="movePost(\'' + type + "','" + item.id + '\',1)">&darr;</button>' +
+      "</div>" +
+      '<button type="button" class="mini-btn btn-edit-app" onclick="startEdit(\'' + type + "','" + item.id + '\')">Editar</button>' +
+      '<button type="button" class="mini-btn btn-danger" onclick="deletePost(\'' + type + "','" + item.id + '\')">Deletar</button>' +
+      "</div></div>";
+  }).join("");
+}
+/* Salva a nova ordem de todas as postagens de uma vez (lote atômico no
+   Firebase): assim postagens antigas sem "ordem" também ganham posição. */
+async function applyOrder(type, ordered, successMsg){
+  if (!currentUser || orderingBusy[type] || !db) return;
+  var previous = postListFor(type).slice();
+  var gridId = type === "make" ? "makeup-grid" : "hair-grid";
+  var managerId = type === "make" ? "manager-makeup-list" : "manager-hair-list";
+  orderingBusy[type] = true;
+  setPostList(type, ordered);
+  renderMainGrid(gridId, ordered);
+  renderManagerList(managerId, ordered, type);
+  try {
+    var collection = type === "make" ? "makeup" : "hair";
+    var batch = db.batch();
+    ordered.forEach(function(item, idx){
+      batch.update(db.collection(collection).doc(item.id), { ordem: idx + 1 }); });
+    await batch.commit();
+    ordered.forEach(function(item, idx){ item.ordem = idx + 1; });
+    if (successMsg) toast(successMsg);
+  } catch (e){
+    console.error(e);
+    setPostList(type, previous);
+    renderMainGrid(gridId, previous);
+    toast("Não foi possível salvar a ordem. Verifique a internet e tente de novo.");
+  }
+  orderingBusy[type] = false;
+  renderManagerList(managerId, postListFor(type), type);
+}
+/* dir: -1 sobe, 1 desce, "top" vai para a primeira posição */
+function movePost(type, id, dir){
+  var list = postListFor(type).slice();
+  var idx = list.findIndex(function(i){ return i.id === id; });
+  if (idx === -1) return;
+  var item = list.splice(idx, 1)[0];
+  var target = dir === "top" ? 0 : idx + dir;
+  if (target < 0 || target > list.length) return;
+  list.splice(target, 0, item);
+  applyOrder(type, list, null).then(function(){
+    /* Mantém o foco no mesmo botão para quem usa teclado */
+    var key = (dir === "top" ? "top" : dir < 0 ? "up" : "down") + ":" + id;
+    var btn = document.querySelector('[data-move="' + key + '"]');
+    if (btn && !btn.disabled) btn.focus({ preventScroll: true });
+  });
+}
+/* Organização rápida: reordena tudo de uma vez e salva como ordem manual */
+async function sortPostsBy(type, mode){
+  var list = postListFor(type);
+  if (list.length < 2){ toast("É preciso pelo menos duas postagens para organizar."); return; }
+  var labels = { recent: "mais recentes primeiro", old: "mais antigas primeiro",
+    name: "nome de A a Z", price: "menor preço primeiro" };
+  if (!await askDialog("Organizar as postagens por " + labels[mode] +
+    "? A nova ordem aparece no catálogo e substitui a ordem atual.", "Organizar")) return;
+  var ordered = list.slice().sort(function(a, b){
+    if (mode === "recent") return tsValue(b.createdAt) - tsValue(a.createdAt);
+    if (mode === "old"){
+      var ta = tsValue(a.createdAt) || Infinity, tb = tsValue(b.createdAt) || Infinity;
+      return ta - tb;
     }
-    function openLightboxFromCard(event, itemId, index, src) {
-        event.stopPropagation();
-        const card = document.querySelector(`.card[data-card-id="${itemId}"]`) || event.currentTarget.closest('.card');
-        if(card) {
-            const imagesAttr = card.getAttribute('data-card-images');
-            if(imagesAttr) {
-                try {
-                    const images = JSON.parse(imagesAttr);
-                    if(images && images.length) openLightbox(images, index);
-                    else openLightbox([src], 0);
-                } catch(e) { openLightbox([src], 0); }
-            } else openLightbox([src], 0);
-        } else openLightbox([src], 0);
+    if (mode === "name")
+      return String(a.title || "").localeCompare(String(b.title || ""), "pt-BR");
+    var pa = parseMoneyBR(a.price), pb = parseMoneyBR(b.price);
+    return (pa > 0 ? pa : Infinity) - (pb > 0 ? pb : Infinity);
+  });
+  applyOrder(type, ordered, "Ordem salva! O catálogo já está atualizado.");
+}
+async function deletePost(type, id){
+  if (!currentUser) return;
+  if (!await askDialog("Deletar esta postagem? Ela sai do catálogo na hora.", "Deletar")) return;
+  try {
+    if (type === "make"){
+      await db.collection("makeup").doc(id).delete();
+      listMakeup = listMakeup.filter(function(i){ return i.id !== id; });
+      renderMainGrid("makeup-grid", listMakeup);
+      renderManagerList("manager-makeup-list", listMakeup, "make");
+    } else {
+      await db.collection("hair").doc(id).delete();
+      listHair = listHair.filter(function(i){ return i.id !== id; });
+      renderMainGrid("hair-grid", listHair);
+      renderManagerList("manager-hair-list", listHair, "hair");
     }
-    function openLightboxFromCompany() {
-        const imgUrl = document.getElementById('company-profile-img').src;
-        if(imgUrl) openLightbox([imgUrl], 0);
+    toast("Postagem deletada.");
+  } catch (e){ console.error(e); toast("Não foi possível deletar. Tente de novo."); }
+}
+function startEdit(type, id){
+  var item = (type === "make" ? listMakeup : listHair).find(function(i){ return i.id === id; });
+  if (!item) return;
+  var prefix = type === "make" ? "make" : "hair";
+  $("edit-" + prefix + "-id").value = item.id;
+  for (var i = 1; i <= 4; i++){ $("input-img-" + prefix + i).value = item["img" + i] || "";
+    updatePreview(prefix, i); }
+  $("input-title-" + prefix + "1").value = item.title || "";
+  $("input-desc-" + prefix + "1").value = item.desc || "";
+  $("input-price-" + prefix + "1").value = String(item.price || "").replace(/^R\$\s*/i, "");
+  $("form-" + prefix + "-title").textContent =
+    type === "make" ? "Editar Postagem Maquiagem" : "Editar Postagem Cabelo";
+  $("cancel-" + prefix + "-btn").style.display = "";
+  $("save-" + prefix + "-btn").textContent = "Salvar alterações";
+  switchPanelTab(null, "panel-" + prefix);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+function normalizePrice(raw){
+  var price = String(raw || "").trim();
+  if (!price) return "Sob Consulta";
+  if (/consulta/i.test(price)) return "Sob Consulta";
+  var numeric = parseMoneyBR(price);
+  if (numeric > 0 && /^[\d.,\sR$]+$/i.test(price)) return "R$ " + money(numeric);
+  return price.indexOf("R$") === -1 ? "R$ " + price : price;
+}
+function readPostForm(prefix){
+  return {
+    img1: $("input-img-" + prefix + "1").value.trim(),
+    img2: $("input-img-" + prefix + "2").value.trim(),
+    img3: $("input-img-" + prefix + "3").value.trim(),
+    img4: $("input-img-" + prefix + "4").value.trim(),
+    title: $("input-title-" + prefix + "1").value.trim(),
+    desc: $("input-desc-" + prefix + "1").value.trim(),
+    price: normalizePrice($("input-price-" + prefix + "1").value)
+  };
+}
+function validImageValue(v){
+  return !v || /^https?:\/\//i.test(v) || /^data:image\//i.test(v);
+}
+async function savePost(prefix, collection, list, gridId, managerId, type, clearFn){
+  if (!currentUser) return;
+  var id = $("edit-" + prefix + "-id").value;
+  var data = readPostForm(prefix);
+  if (!data.img1 || !data.title){ toast("Preencha foto principal e título"); return; }
+  if (![data.img1, data.img2, data.img3, data.img4].every(validImageValue)){
+    toast("Alguma foto está com endereço inválido. Cole a URL completa ou escolha da galeria."); return; }
+  /* Documento do Firestore tem limite de 1 MB: avisa antes de tentar salvar */
+  if (JSON.stringify(data).length > 950000){
+    toast("As fotos estão pesadas demais para salvar. Remova uma foto ou escolha fotos menores."); return; }
+  var btn = $("save-" + prefix + "-btn");
+  setBusy(btn, true, "Salvando...");
+  try {
+    if (id){
+      await db.collection(collection).doc(id).update(
+        Object.assign({}, data, { updatedAt: new Date() }));
+      var item = list.find(function(i){ return i.id === id; });
+      if (item) Object.assign(item, data);
+      toast("Postagem atualizada!");
+    } else {
+      var newItem = Object.assign({}, data, { createdAt: new Date() });
+      /* Se a ordem já foi organizada, a postagem nova entra no topo (nº 1),
+         como acontecia com a mais recente; depois é só mover com as setas. */
+      var ordens = list.map(postOrder).filter(function(n){ return n !== null; });
+      if (ordens.length) newItem.ordem = Math.min.apply(null, ordens) - 1;
+      var docRef = await db.collection(collection).add(newItem);
+      if (!list.some(function(i){ return i.id === docRef.id; }))
+        list.unshift(Object.assign({ id: docRef.id }, newItem));
+      toast("Postagem publicada no catálogo!");
     }
-    function swapImage(event, itemId, idx, src) {
-        event.stopPropagation();
-        const mainImg = document.getElementById(`main-img-${itemId}`);
-        if(!mainImg) return;
-        mainImg.style.opacity = '0.5';
-        setTimeout(() => { mainImg.src = src; mainImg.style.opacity = '1'; }, 150);
-        const card = mainImg.closest('.card');
-        if(card) {
-            const thumbs = card.querySelectorAll('.thumbnails img');
-            thumbs.forEach(t => t.classList.remove('active-thumb'));
-            event.currentTarget.classList.add('active-thumb');
-        }
-    }
-    
-    // Restante das funções existentes (mantidas originais)
-    async function loadPublicData() { /* ... igual ... */ 
-        try {
-            const makeupSnapshot = await db.collection('makeup').orderBy('createdAt', 'desc').get();
-            listMakeup = [];
-            makeupSnapshot.forEach(doc => { const data = normalizeImages(doc.data()); listMakeup.push({ id: doc.id, ...data }); });
-            if(listMakeup.length === 0) { const defaultMake = { img1: "https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=500&q=80", img2: "https://images.unsplash.com/photo-1516975080664-ed2fc6a32937?auto=format&fit=crop&w=500&q=80", img3: "https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=500&q=80", img4: "https://images.unsplash.com/photo-1512496015851-a90fb38ba796?auto=format&fit=crop&w=500&q=80", title: "Make Social Premium", desc: "Ideal para festas...", price: "Sob Consulta", createdAt: new Date() }; const docRef = await db.collection('makeup').add(defaultMake); listMakeup.push({ id: docRef.id, ...defaultMake }); }
-            const hairSnapshot = await db.collection('hair').orderBy('createdAt', 'desc').get();
-            listHair = [];
-            hairSnapshot.forEach(doc => { const data = normalizeImages(doc.data()); listHair.push({ id: doc.id, ...data }); });
-            if(listHair.length === 0) { const defaultHair = { img1: "https://images.unsplash.com/photo-1562322140-8baeececf3df?auto=format&fit=crop&w=500&q=80", img2: "https://images.unsplash.com/photo-1522337055103-2337b2316e85?auto=format&fit=crop&w=500&q=80", img3: "https://images.unsplash.com/photo-1595476108010-b4d1f102b1b1?auto=format&fit=crop&w=500&q=80", img4: "https://images.unsplash.com/photo-1560869713-7d0a29430803?auto=format&fit=crop&w=500&q=80", title: "Coque Despojado", desc: "Do clássico...", price: "Sob Consulta", createdAt: new Date() }; const docRef = await db.collection('hair').add(defaultHair); listHair.push({ id: docRef.id, ...defaultHair }); }
-            const companySnapshot = await db.collection('company').doc('profile').get();
-            if(companySnapshot.exists) { companyData = companySnapshot.data(); document.getElementById('company-profile-img').src = companyData.img; document.getElementById('company-profile-desc').innerText = companyData.bio; if(document.getElementById('input-img-company')) document.getElementById('input-img-company').value = companyData.img; if(document.getElementById('input-desc-company')) document.getElementById('input-desc-company').value = companyData.bio; }
-            renderMainGrid('makeup-grid', listMakeup);
-            renderMainGrid('hair-grid', listHair);
-        } catch(error) { console.error(error); }
-    }
-    function normalizeImages(data) { if(data.img && !data.img1) { data.img1 = data.img; data.img2 = data.img2 || ''; data.img3 = data.img3 || ''; data.img4 = data.img4 || ''; } data.img1 = data.img1 || ''; data.img2 = data.img2 || ''; data.img3 = data.img3 || ''; data.img4 = data.img4 || ''; return data; }
-    async function loadPrivateData() { if(!currentUser) return; try { const appointmentsSnapshot = await db.collection('appointments').where('status', '==', 'active').get(); listAppointments = []; appointmentsSnapshot.forEach(doc => { let data = doc.data(); if(data.cashbackPercent === undefined) data.cashbackPercent = 0; listAppointments.push({ id: doc.id, ...data }); }); const completedSnapshot = await db.collection('appointments').where('status', '==', 'completed').get(); completedAppointments = []; completedSnapshot.forEach(doc => { let data = doc.data(); if(data.cashbackPercent === undefined) data.cashbackPercent = 0; completedAppointments.push({ id: doc.id, ...data }); }); const sangriaSnapshot = await db.collection('sangrias').orderBy('data', 'desc').get(); sangrias = []; sangriaSnapshot.forEach(doc => { sangrias.push({ id: doc.id, ...doc.data() }); }); if(document.getElementById('manager-makeup-list')) renderManagerList('manager-makeup-list', listMakeup, 'make'); if(document.getElementById('manager-hair-list')) renderManagerList('manager-hair-list', listHair, 'hair'); } catch(e){console.error(e);} }
-    function renderManagerList(managerId, items, type) { const list = document.getElementById(managerId); if(!list) return; list.innerHTML = ''; items.forEach(item => { const mainImg = item.img1 || ''; list.innerHTML += `<div class="manager-item"><div style="display:flex; gap:8px;"><img src="${mainImg}" width="50" height="50" style="object-fit:cover; border-radius:8px;"><div><h5>${item.title}</h5><p>${item.price}</p></div></div><div><button class="mini-btn" style="background:var(--edit-color);" onclick="startEdit('${type}','${item.id}')">Editar</button><button class="mini-btn" style="background:var(--danger-color);" onclick="deletePost('${type}','${item.id}')">Deletar</button></div></div>`; }); }
-    function renderAppointmentsList() { const container = document.getElementById('appointments-list'); if(!container) return; if(!currentUser) { container.innerHTML = '<div>🔒 Faça login</div>'; return; } if(listAppointments.length === 0) { container.innerHTML = '<div>Nenhum agendamento.</div>'; return; } listAppointments.sort((a,b)=>new Date(a.date+'T'+a.time)-new Date(b.date+'T'+b.time)); container.innerHTML = ''; listAppointments.forEach(app => { const formattedDate = app.date.split('-').reverse().join('/'); let locationHtml = (app.type === 'home') ? `<p>🏠 ${app.address} - ${app.neighborhood}</p>` : ''; const phoneClean = app.phone.replace(/\D/g,''); const waLink = `https://wa.me/55${phoneClean}?text=Olá ${app.name}`; container.innerHTML += `<div class="appointment-card"><div class="appointment-card-header"><h5>${app.name}</h5><span class="appointment-badge ${app.type==='home'?'badge-home':'badge-studio'}">${app.type==='home'?'Domicílio':'Estúdio'}</span></div><div><p>📅 ${formattedDate} às ${app.time}</p><p>📞 +55 ${app.phone}</p>${locationHtml}${app.desc?`<div>${app.desc}</div>`:''}<p><strong>Valor:</strong> R$ ${app.valor ? parseFloat(app.valor).toFixed(2) : '0,00'} | Cashback ${app.cashbackPercent || 0}%</p></div><div class="appointment-actions"><button class="mini-btn btn-wa" onclick="window.open('${waLink}','_blank')"><i class="fab fa-whatsapp"></i> WhatsApp</button><button class="mini-btn btn-confirm" onclick="confirmarAgendamento('${app.id}')">Confirmar</button><button class="mini-btn btn-edit-app" onclick="openEditAppointmentModal('${app.id}')">Editar</button><button class="mini-btn btn-finish" onclick="concluirAgendamento('${app.id}')">Concluir</button></div></div>`; }); }
-    async function deletePost(type, id) { if(!currentUser) return; if(confirm("Deletar?")) { if(type === 'make') { await db.collection('makeup').doc(id).delete(); listMakeup = listMakeup.filter(i => i.id !== id); renderMainGrid('makeup-grid', listMakeup); renderManagerList('manager-makeup-list', listMakeup, 'make'); } else { await db.collection('hair').doc(id).delete(); listHair = listHair.filter(i => i.id !== id); renderMainGrid('hair-grid', listHair); renderManagerList('manager-hair-list', listHair, 'hair'); } } }
-    function startEdit(type, id) { /* mantido */ if(type==='make'){ const item=listMakeup.find(i=>i.id===id); document.getElementById('edit-make-id').value=item.id; document.getElementById('input-img-make1').value=item.img1||''; document.getElementById('input-img-make2').value=item.img2||''; document.getElementById('input-img-make3').value=item.img3||''; document.getElementById('input-img-make4').value=item.img4||''; document.getElementById('input-title-make1').value=item.title; document.getElementById('input-desc-make1').value=item.desc; document.getElementById('input-price-make1').value=item.price.replace("R$ ",""); switchPanelTab({currentTarget:document.querySelector(".panel-tab-btn[onclick*='panel-make']")},'panel-make'); } else { const item=listHair.find(i=>i.id===id); document.getElementById('edit-hair-id').value=item.id; document.getElementById('input-img-hair1').value=item.img1||''; document.getElementById('input-img-hair2').value=item.img2||''; document.getElementById('input-img-hair3').value=item.img3||''; document.getElementById('input-img-hair4').value=item.img4||''; document.getElementById('input-title-hair1').value=item.title; document.getElementById('input-desc-hair1').value=item.desc; document.getElementById('input-price-hair1').value=item.price.replace("R$ ",""); switchPanelTab({currentTarget:document.querySelector(".panel-tab-btn[onclick*='panel-hair']")},'panel-hair'); } }
-    async function saveMakeupChanges() { if(!currentUser) return; const id=document.getElementById('edit-make-id').value; const img1=document.getElementById('input-img-make1').value.trim(); const img2=document.getElementById('input-img-make2').value.trim(); const img3=document.getElementById('input-img-make3').value.trim(); const img4=document.getElementById('input-img-make4').value.trim(); const title=document.getElementById('input-title-make1').value; const desc=document.getElementById('input-desc-make1').value; let price=document.getElementById('input-price-make1').value; if(!img1||!title) return alert("Preencha foto principal e título"); if(!price.toLowerCase().includes('consulta')&&!price.includes('R$')) price="R$ "+price; if(id){ await db.collection('makeup').doc(id).update({img1,img2,img3,img4,title,desc,price}); const item=listMakeup.find(i=>i.id===id); if(item){item.img1=img1;item.img2=img2;item.img3=img3;item.img4=img4;item.title=title;item.desc=desc;item.price=price;} } else { const newItem={img1,img2,img3,img4,title,desc,price,createdAt:new Date()}; const docRef=await db.collection('makeup').add(newItem); listMakeup.push({id:docRef.id,...newItem}); } clearMakeFields(); renderMainGrid('makeup-grid',listMakeup); renderManagerList('manager-makeup-list',listMakeup,'make'); alert("Salvo!"); navigateToMain(); }
-    async function saveHairChanges() { if(!currentUser) return; const id=document.getElementById('edit-hair-id').value; const img1=document.getElementById('input-img-hair1').value.trim(); const img2=document.getElementById('input-img-hair2').value.trim(); const img3=document.getElementById('input-img-hair3').value.trim(); const img4=document.getElementById('input-img-hair4').value.trim(); const title=document.getElementById('input-title-hair1').value; const desc=document.getElementById('input-desc-hair1').value; let price=document.getElementById('input-price-hair1').value; if(!img1||!title) return alert("Preencha foto principal e título"); if(!price.toLowerCase().includes('consulta')&&!price.includes('R$')) price="R$ "+price; if(id){ await db.collection('hair').doc(id).update({img1,img2,img3,img4,title,desc,price}); const item=listHair.find(i=>i.id===id); if(item){item.img1=img1;item.img2=img2;item.img3=img3;item.img4=img4;item.title=title;item.desc=desc;item.price=price;} } else { const newItem={img1,img2,img3,img4,title,desc,price,createdAt:new Date()}; const docRef=await db.collection('hair').add(newItem); listHair.push({id:docRef.id,...newItem}); } clearHairFields(); renderMainGrid('hair-grid',listHair); renderManagerList('manager-hair-list',listHair,'hair'); alert("Salvo!"); navigateToMain(); }
-    async function saveCompanyChanges() { if(!currentUser) return; const img=document.getElementById('input-img-company').value; const bio=document.getElementById('input-desc-company').value; await db.collection('company').doc('profile').set({img,bio}); companyData={img,bio}; document.getElementById('company-profile-img').src=img; document.getElementById('company-profile-desc').innerText=bio; alert("Salvo!"); navigateToMain(); }
-    async function processBooking() { /* mantido original */ const name=document.getElementById('booking-name').value.trim(); const date=document.getElementById('booking-date').value; const time=document.getElementById('booking-time').value; const phone=document.getElementById('booking-phone').value.trim(); const type=document.getElementById('booking-type').value; const address=document.getElementById('booking-address').value.trim(); const neighborhood=document.getElementById('booking-neighborhood').value.trim(); const desc=document.getElementById('booking-desc').value.trim(); if(!name||!date||!time||!phone) { alert("Preencha os obrigatórios"); return; } if(type==='home'&&(!address||!neighborhood)) { alert("Endereço completo"); return; } const newBooking={name,date,time,phone,type,address,neighborhood,desc,valor:null,status:'active',createdAt:new Date(),cashbackPercent:0,cashbackAmount:0}; const docRef=await db.collection('appointments').add(newBooking); if(currentUser) { listAppointments.push({id:docRef.id,...newBooking}); renderAppointmentsList(); } document.getElementById('booking-name').value=''; document.getElementById('booking-date').value=''; document.getElementById('booking-time').value=''; document.getElementById('booking-phone').value=''; document.getElementById('booking-type').value='studio'; document.getElementById('booking-address').value=''; document.getElementById('booking-neighborhood').value=''; document.getElementById('booking-desc').value=''; document.getElementById('delivery-fields').style.display='none'; alert("Agendamento solicitado!"); if(currentUser) document.getElementById('notification-bubble').classList.remove('hidden-fixed'); document.getElementById('booking-screen').classList.remove('active'); document.getElementById('main-screen').classList.add('active'); toggleFixedButtonsVisibility(true); window.open(`https://wa.me/558599415246?text=${encodeURIComponent("Olá Lanny, acabei de fazer um Agendamento no App!!")}`, '_blank'); }
-    function renderFinanceiro() { if(!currentUser) { const totalEl=document.getElementById('total-receita-mes'); if(totalEl) totalEl.innerHTML='🔒 Faça login.'; return; } const monthFilter=document.getElementById('finance-month-filter')?.value||''; let filteredCompleted=[...completedAppointments]; if(monthFilter) filteredCompleted=filteredCompleted.filter(c=>c.date&&c.date.startsWith(monthFilter)); let totalMes=filteredCompleted.reduce((sum,c)=>sum+(c.valor||0),0); const sangriasFiltradas=sangrias.filter(s=>s.data&&(!monthFilter||s.data.startsWith(monthFilter))); const totalSangrias=sangriasFiltradas.reduce((s,i)=>s+i.valor,0); const saldoLiquido=totalMes-totalSangrias; const totalEl=document.getElementById('total-receita-mes'); if(totalEl) totalEl.innerHTML=`💰 Total Bruto: R$ ${totalMes.toFixed(2)} | 🧾 Sangrias: R$ ${totalSangrias.toFixed(2)}<br>📌 Saldo Líquido: R$ ${saldoLiquido.toFixed(2)}`; const sangriaDiv=document.getElementById('lista-sangrias'); if(sangriaDiv){ sangriaDiv.innerHTML=`<strong>Histórico Sangrias:</strong>`; sangriasFiltradas.forEach(s=>{ sangriaDiv.innerHTML+=`<div style="background:#fff; margin:5px 0; padding:8px; border-radius:8px;">R$ ${s.valor.toFixed(2)} - ${s.desc||'Sem desc'} (${s.data}) <button class="mini-btn" style="background:gray;" onclick="deletarSangria('${s.id}')">🗑️</button></div>`; }); } const completedDiv=document.getElementById('completed-list-finance'); if(completedDiv){ completedDiv.innerHTML=`<strong>Serviços finalizados (mês selecionado):</strong>`; filteredCompleted.forEach(c=>{ const dateBr=c.date.split('-').reverse().join('/'); const local=c.type==='home'?`${c.address||''} ${c.neighborhood||''}`:'Estúdio'; completedDiv.innerHTML+=`<div class="completed-item"><div><b>${c.name}</b> - ${dateBr} ${c.time}</div><div>📍 ${local}</div><div>📝 ${c.desc||'Nenhuma obs'}</div><div>💰 Valor Total: R$ ${(c.valor||0).toFixed(2)}</div><div>🎁 Cashback: ${c.cashbackPercent||0}% | Saldo: R$ ${(c.cashbackAmount||0).toFixed(2)}</div><div class="appointment-actions"><button class="mini-btn btn-wa" onclick="enviarComprovanteCompleto('${c.id}')"><i class="fas fa-receipt"></i> Comprovante</button><button class="mini-btn" style="background:red;" onclick="deletarConcluido('${c.id}')">Deletar</button></div></div>`; }); } }
-    function enviarComprovanteCompleto(id) { const item=completedAppointments.find(c=>c.id===id); if(!item)return; const dataFormat=item.date.split('-').reverse().join('/'); const local=item.type==='home'?`${item.address}, ${item.neighborhood}`:'Estúdio Lanny'; const valorTotal=item.valor?parseFloat(item.valor).toFixed(2):'0,00'; const msg=`✅ *PAGAMENTO CONFIRMADO!*\n\n*Nome:* ${item.name}\n*Data:* ${dataFormat}\n*Hora:* ${item.time}\n*Local:* ${local}\n*Obs:* ${item.desc||'Nenhuma'}\n*Valor Total:* R$ ${valorTotal}\n*Cashback %:* ${item.cashbackPercent||0}%\n*Saldo Cashback:* R$ ${(item.cashbackAmount||0).toFixed(2)}\n\nAgradecemos! 💄✨`; window.open(`https://wa.me/55${item.phone.replace(/\D/g,'')}?text=${encodeURIComponent(msg)}`,'_blank'); }
-    async function registrarSangria() { if(!currentUser)return; const valor=parseFloat(document.getElementById('sangria-valor').value); const desc=document.getElementById('sangria-desc').value; if(isNaN(valor)||valor<=0){alert("Valor inválido");return;} const newSangria={valor,desc:desc||"Retirada",data:new Date().toISOString().slice(0,10)}; const docRef=await db.collection('sangrias').add(newSangria); sangrias.push({id:docRef.id,...newSangria}); document.getElementById('sangria-valor').value=''; document.getElementById('sangria-desc').value=''; renderFinanceiro(); }
-    function deletarSangria(id) { if(!currentUser)return; if(confirm("Excluir?")){ db.collection('sangrias').doc(id).delete(); sangrias=sangrias.filter(s=>s.id!==id); renderFinanceiro(); } }
-    function deletarConcluido(id) { if(!currentUser)return; if(confirm("Deletar concluído?")){ db.collection('appointments').doc(id).delete(); completedAppointments=completedAppointments.filter(c=>c.id!==id); renderFinanceiro(); } }
-    async function confirmarAgendamento(id) { const app=listAppointments.find(a=>a.id===id); if(!app)return; const formatted=app.date.split('-').reverse().join('/'); const msg=`Olá, seu agendamento foi confirmado para ${formatted} / ${app.time}`; window.open(`https://wa.me/55${app.phone.replace(/\D/g,'')}?text=${encodeURIComponent(msg)}`,'_blank'); }
-    async function concluirAgendamento(id) { if(!currentUser)return; const app=listAppointments.find(a=>a.id===id); if(!app)return; let valorFinal=app.valor?parseFloat(app.valor):0; if(!valorFinal&&app.valor===undefined){ const digitado=prompt("Valor recebido R$:"); if(digitado===null)return; valorFinal=parseFloat(digitado.replace(',','.'))||0; } const completed={...app,valor:valorFinal,dataConclusao:new Date().toISOString().slice(0,10),status:'completed'}; await db.collection('appointments').doc(id).update({status:'completed',valor:valorFinal,dataConclusao:completed.dataConclusao}); completedAppointments.push(completed); listAppointments=listAppointments.filter(a=>a.id!==id); renderAppointmentsList(); renderFinanceiro(); alert("Concluído!"); }
-    function openEditAppointmentModal(id) { const app=listAppointments.find(a=>a.id===id); if(!app)return; document.getElementById('edit-app-id').value=app.id; document.getElementById('edit-app-name').value=app.name||''; document.getElementById('edit-app-date').value=app.date||''; document.getElementById('edit-app-time').value=app.time||''; document.getElementById('edit-app-type').value=app.type||'studio'; document.getElementById('edit-app-address').value=app.address||''; document.getElementById('edit-app-neighborhood').value=app.neighborhood||''; document.getElementById('edit-app-desc').value=app.desc||''; document.getElementById('edit-app-valor').value=app.valor||''; document.getElementById('edit-app-cashbackPercent').value=app.cashbackPercent||0; calcularCashbackSaldo(); document.getElementById('edit-appointment-modal').style.display='flex'; }
-    function calcularCashbackSaldo() { const valorTotal=parseFloat(document.getElementById('edit-app-valor').value)||0; const percent=parseFloat(document.getElementById('edit-app-cashbackPercent').value)||0; const saldo=(percent/100)*valorTotal; document.getElementById('edit-app-cashbackAmount').value=saldo.toFixed(2); }
-    async function saveAppointmentChanges() { const id=document.getElementById('edit-app-id').value; const name=document.getElementById('edit-app-name').value; const date=document.getElementById('edit-app-date').value; const time=document.getElementById('edit-app-time').value; const type=document.getElementById('edit-app-type').value; const address=document.getElementById('edit-app-address').value; const neighborhood=document.getElementById('edit-app-neighborhood').value; const desc=document.getElementById('edit-app-desc').value; const valor=parseFloat(document.getElementById('edit-app-valor').value)||0; const cashbackPercent=parseFloat(document.getElementById('edit-app-cashbackPercent').value)||0; const cashbackAmount=(cashbackPercent/100)*valor; const updateData={name,date,time,type,address,neighborhood,desc,valor,cashbackPercent,cashbackAmount}; await db.collection('appointments').doc(id).update(updateData); const index=listAppointments.findIndex(a=>a.id===id); if(index!==-1) listAppointments[index]={...listAppointments[index],...updateData}; renderAppointmentsList(); renderFinanceiro(); closeEditModal(); alert("Salvo!"); }
-    function closeEditModal() { document.getElementById('edit-appointment-modal').style.display='none'; }
-    function toggleDeliveryFields() { document.getElementById('delivery-fields').style.display=document.getElementById('booking-type').value==='home'?'block':'none'; }
-    function maskPhone(input) { let v=input.value.replace(/\D/g,""); if(v.length>11) v=v.substring(0,11); if(v.length>6) input.value=`(${v.substring(0,2)}) ${v.substring(2,7)}-${v.substring(7,11)}`; else if(v.length>2) input.value=`(${v.substring(0,2)}) ${v.substring(2)}`; else input.value=v; }
-    function clearMakeFields(){ for(let i=1;i<=4;i++) document.getElementById(`input-img-make${i}`).value=''; document.getElementById('input-title-make1').value=''; document.getElementById('input-desc-make1').value=''; document.getElementById('input-price-make1').value=''; }
-    function clearHairFields(){ for(let i=1;i<=4;i++) document.getElementById(`input-img-hair${i}`).value=''; document.getElementById('input-title-hair1').value=''; document.getElementById('input-desc-hair1').value=''; document.getElementById('input-price-hair1').value=''; }
-    function abrirGaleria(tipo,numFoto){ const input=document.createElement('input'); input.type='file'; input.accept='image/*'; input.onchange=function(e){ const file=e.target.files[0]; if(file){ if(file.size>2*1024*1024){alert('⚠️ Máximo 2MB');return;} const reader=new FileReader(); reader.onload=function(event){ const dataURL=event.target.result; if(tipo==='make') document.getElementById(`input-img-make${numFoto}`).value=dataURL; else if(tipo==='hair') document.getElementById(`input-img-hair${numFoto}`).value=dataURL; else if(tipo==='company') document.getElementById('input-img-company').value=dataURL; }; reader.readAsDataURL(file); } }; input.click(); }
-    function updateLoginLogoutMenu() { const container=document.getElementById('dynamic-login-logout'); if(!container)return; if(currentUser) container.innerHTML=`<div class="panel-trigger-btn panel-access-btn" onclick="navigateToPanel()">👑 PAINEL</div><div class="panel-trigger-btn" onclick="logoutFirebase()">🚪 SAIR</div>`; else container.innerHTML=`<div class="panel-trigger-btn" id="login-trigger-btn" onclick="abrirModalLogin()">🔐 LOGIN</div>`; }
-    async function loginFirebase() { const email=document.getElementById('login-email').value.trim(); const password=document.getElementById('login-password').value.trim(); const errorDiv=document.getElementById('login-error-msg'); if(!email||!password){errorDiv.innerText='Preencha todos';return;} try{ await auth.signInWithEmailAndPassword(email,password); document.getElementById('login-modal').style.display='none'; document.getElementById('login-email').value=''; document.getElementById('login-password').value=''; errorDiv.innerText=''; toggleSettingsMenu(); navigateToPanel(); }catch(err){ errorDiv.innerText='Erro: '+err.message; } }
-    async function logoutFirebase() { await auth.signOut(); toggleSettingsMenu(); alert('Saiu do painel.'); if(document.getElementById('panel-screen').classList.contains('active')) navigateToMain(); }
-    function abrirModalLogin() { toggleSettingsMenu(); document.getElementById('login-modal').style.display='flex'; }
-    auth.onAuthStateChanged(async(user)=>{ currentUser=user; updateLoginLogoutMenu(); const panelUserSpan=document.getElementById('panel-user-email'); if(user){ if(panelUserSpan) panelUserSpan.innerText=user.email||'Logado'; await loadPrivateData(); if(document.getElementById('panel-screen').classList.contains('active')){ renderAppointmentsList(); renderFinanceiro(); } } else { if(panelUserSpan) panelUserSpan.innerText=''; listAppointments=[]; completedAppointments=[]; sangrias=[]; if(document.getElementById('appointments-list')) document.getElementById('appointments-list').innerHTML='<div>Faça login para ver os agendamentos.</div>'; if(document.getElementById('lista-sangrias')) document.getElementById('lista-sangrias').innerHTML=''; if(document.getElementById('completed-list-finance')) document.getElementById('completed-list-finance').innerHTML=''; if(document.getElementById('panel-screen').classList.contains('active')) navigateToMain(); } });
-    function toggleFixedButtonsVisibility(show){ const b=document.getElementById('fixed-booking-btn'); const r=document.getElementById('fixed-buttons-right'); if(show){ b.classList.remove('hidden-fixed'); r.classList.remove('hidden-fixed'); }else{ b.classList.add('hidden-fixed'); r.classList.add('hidden-fixed'); } }
-    function navigateToBooking(){ document.getElementById('main-screen').classList.remove('active'); document.getElementById('booking-screen').classList.add('active'); toggleFixedButtonsVisibility(false); }
-    function navigateToMainFromBooking(){ document.getElementById('booking-screen').classList.remove('active'); document.getElementById('main-screen').classList.add('active'); toggleFixedButtonsVisibility(true); }
-    function navigateToAboutMe(){ toggleSettingsMenu(); document.getElementById('main-screen').classList.remove('active'); document.getElementById('aboutme-screen').classList.add('active'); toggleFixedButtonsVisibility(false); }
-    function navigateToMainFromAbout(){ document.getElementById('aboutme-screen').classList.remove('active'); document.getElementById('main-screen').classList.add('active'); toggleFixedButtonsVisibility(true); }
-    function navigateToPanel(){ if(!currentUser){ alert('Faça login no menu Ajustes.'); toggleSettingsMenu(); return; } document.getElementById('main-screen').classList.remove('active'); document.getElementById('panel-screen').classList.add('active'); toggleFixedButtonsVisibility(false); renderAppointmentsList(); renderFinanceiro(); }
-    function navigateToMain(){ document.getElementById('panel-screen').classList.remove('active'); document.getElementById('main-screen').classList.add('active'); toggleFixedButtonsVisibility(true); }
-    function openTab(evt,tabName){ document.querySelectorAll('.catalog-section').forEach(s=>s.classList.remove('active')); document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active')); document.getElementById(tabName).classList.add('active'); evt.currentTarget.classList.add('active'); }
-    function switchPanelTab(evt,sectionId){ document.querySelectorAll('.panel-section').forEach(s=>s.classList.remove('active')); document.querySelectorAll('.panel-tab-btn').forEach(b=>b.classList.remove('active')); document.getElementById(sectionId).classList.add('active'); evt.currentTarget.classList.add('active'); if(sectionId==='panel-finance') renderFinanceiro(); }
-    function toggleSettingsMenu(){ document.getElementById('settings-drawer').classList.toggle('open'); const ov=document.getElementById('drawer-overlay'); ov.style.display=document.getElementById('settings-drawer').classList.contains('open')?'block':'none'; }
-    function dismissNotification(e){ e.stopPropagation(); document.getElementById('notification-bubble').classList.add('hidden-fixed'); }
-
-    window.onload=function(){
-        // Lógica da Splash
-        setTimeout(function() {
-            const splash = document.getElementById('splash-screen');
-            if(splash) splash.classList.add('hidden');
-            // Opcionalmente remover do DOM após transição
-            setTimeout(function() {
-                if(splash) splash.style.display = 'none';
-            }, 700);
-        }, 5000); // 5 segundos
-
-        // Configurações iniciais
-        document.getElementById('drawer-overlay').addEventListener('click',()=>toggleSettingsMenu());
-        toggleFixedButtonsVisibility(true);
-        if(document.getElementById('finance-month-filter')) document.getElementById('finance-month-filter').value=new Date().toISOString().slice(0,7);
-        loadPublicData();
-        updateLoginLogoutMenu();
+    clearFn();
+    renderMainGrid(gridId, list);
+    renderManagerList(managerId, list, type);
+    /* Continua no painel (antes voltava para a tela principal a cada salvamento) */
+  } catch (e){ console.error(e); toast("Não foi possível salvar. Verifique a internet e tente de novo."); }
+  setBusy(btn, false);
+}
+function saveMakeupChanges(){
+  return savePost("make", "makeup", listMakeup, "makeup-grid", "manager-makeup-list", "make", clearMakeFields);
+}
+function saveHairChanges(){
+  return savePost("hair", "hair", listHair, "hair-grid", "manager-hair-list", "hair", clearHairFields);
+}
+function clearPostFields(prefix){
+  for (var i = 1; i <= 4; i++){ $("input-img-" + prefix + i).value = ""; updatePreview(prefix, i); }
+  $("input-title-" + prefix + "1").value = ""; $("input-desc-" + prefix + "1").value = "";
+  $("input-price-" + prefix + "1").value = ""; $("edit-" + prefix + "-id").value = "";
+  $("form-" + prefix + "-title").textContent =
+    prefix === "make" ? "Nova Postagem Maquiagem" : "Nova Postagem Cabelo";
+  $("cancel-" + prefix + "-btn").style.display = "none";
+  $("save-" + prefix + "-btn").textContent = "Salvar";
+}
+function clearMakeFields(){ clearPostFields("make"); }
+function clearHairFields(){ clearPostFields("hair"); }
+async function saveCompanyChanges(){
+  if (!currentUser) return;
+  var img = $("input-img-company").value.trim();
+  var bio = $("input-desc-company").value;
+  if (!validImageValue(img)){ toast("A foto da empresa está com endereço inválido."); return; }
+  if (JSON.stringify({ img: img, bio: bio }).length > 950000){
+    toast("A foto está pesada demais para salvar. Escolha uma foto menor."); return; }
+  var btn = $("save-company-btn");
+  setBusy(btn, true, "Salvando...");
+  try {
+    /* merge: não apaga outros campos que existam no documento */
+    await db.collection("company").doc("profile").set({ img: img, bio: bio }, { merge: true });
+    applyCompany({ img: img, bio: bio });
+    toast("Empresa salva!");
+  } catch (e){ console.error(e); toast("Não foi possível salvar a empresa."); }
+  setBusy(btn, false);
+}
+/* Prévia das fotos do formulário */
+function updatePreview(tipo, numFoto){
+  var input, preview;
+  if (tipo === "company"){ input = $("input-img-company"); preview = $("preview-company"); }
+  else { input = $("input-img-" + tipo + numFoto); preview = $("preview-" + tipo + numFoto); }
+  if (!input || !preview) return;
+  var v = input.value.trim();
+  if (v && validImageValue(v)){
+    delete preview.dataset.fallback;
+    preview.onerror = function(){ preview.classList.remove("show"); };
+    preview.src = v; preview.classList.add("show");
+  } else preview.classList.remove("show");
+}
+function clearPhoto(tipo, numFoto){
+  var input = tipo === "company" ? $("input-img-company") : $("input-img-" + tipo + numFoto);
+  if (input) input.value = "";
+  updatePreview(tipo, numFoto);
+}
+/* Foto da galeria: reduz e comprime antes de guardar.
+   Antes, foto de até 2 MB virava texto maior que o limite de 1 MB
+   do documento no Firestore e o salvamento falhava. */
+function compressImage(file){
+  return new Promise(function(resolve, reject){
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function(){
+      URL.revokeObjectURL(url);
+      var maxSide = 1024, quality = 0.8, dataURL = "";
+      for (var attempt = 0; attempt < 5; attempt++){
+        var scaleF = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+        var canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(img.naturalWidth * scaleF));
+        canvas.height = Math.max(1, Math.round(img.naturalHeight * scaleF));
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        dataURL = canvas.toDataURL("image/jpeg", quality);
+        if (dataURL.length < 240000) break;
+        maxSide = Math.round(maxSide * 0.8); quality = Math.max(0.55, quality - 0.08);
+      }
+      resolve(dataURL);
     };
+    img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error("imagem inválida")); };
+    img.src = url;
+  });
+}
+function abrirGaleria(tipo, numFoto){
+  var input = document.createElement("input");
+  input.type = "file"; input.accept = "image/*";
+  input.onchange = async function(e){
+    var file = e.target.files[0]; if (!file) return;
+    toast("Preparando a foto...");
+    try {
+      var dataURL = await compressImage(file);
+      if (tipo === "make") $("input-img-make" + numFoto).value = dataURL;
+      else if (tipo === "hair") $("input-img-hair" + numFoto).value = dataURL;
+      else if (tipo === "company") $("input-img-company").value = dataURL;
+      updatePreview(tipo, numFoto);
+      toast("Foto adicionada. Toque em Salvar.");
+    } catch (err){ console.error(err); toast("Não foi possível usar essa foto. Tente outra."); }
+  };
+  input.click();
+}
+
+/* ================= AGENDAMENTO (cliente) ================= */
+function toggleDeliveryFields(){
+  $("delivery-fields").style.display = $("booking-type").value === "home" ? "block" : "none";
+}
+function toggleEditDeliveryFields(){
+  $("edit-delivery-fields").style.display = $("edit-app-type").value === "home" ? "block" : "none";
+}
+function maskPhone(input){
+  var v = input.value.replace(/\D/g, "");
+  if (v.length > 11) v = v.substring(0, 11);
+  if (v.length > 6) input.value = "(" + v.substring(0, 2) + ") " + v.substring(2, 7) + "-" + v.substring(7, 11);
+  else if (v.length > 2) input.value = "(" + v.substring(0, 2) + ") " + v.substring(2);
+  else input.value = v;
+}
+function validPhone(phone){
+  var d = String(phone || "").replace(/\D/g, "");
+  return d.length === 10 || d.length === 11;
+}
+async function processBooking(){
+  var name = $("booking-name").value.trim(), date = $("booking-date").value,
+      time = $("booking-time").value, phone = $("booking-phone").value.trim(),
+      type = $("booking-type").value, address = $("booking-address").value.trim(),
+      neighborhood = $("booking-neighborhood").value.trim(), desc = $("booking-desc").value.trim();
+  if (!name || !date || !time || !phone){ toast("Preencha os campos obrigatórios"); return; }
+  if (!validPhone(phone)){ toast("Confira o WhatsApp: DDD + número (10 ou 11 dígitos)"); return; }
+  if (date < localISODate()){ toast("Escolha uma data a partir de hoje"); return; }
+  if (type === "home" && (!address || !neighborhood)){ toast("Preencha o endereço completo"); return; }
+  if (!db){ toast("Sem conexão. Verifique a internet e tente de novo."); return; }
+  var newBooking = { name: name, date: date, time: time, phone: phone, type: type,
+    address: address, neighborhood: neighborhood, desc: desc, valor: null,
+    status: "active", createdAt: new Date(), cashbackPercent: 0, cashbackAmount: 0 };
+  var btn = $("booking-submit-btn");
+  setBusy(btn, true, "Agendando...");
+  try {
+    var docRef = await db.collection("appointments").add(newBooking);
+    if (currentUser && !listAppointments.some(function(a){ return a.id === docRef.id; })){
+      listAppointments.push(Object.assign({ id: docRef.id }, newBooking));
+      renderAppointmentsList();
+      $("notification-bubble").classList.remove("hidden-fixed");
+    }
+  } catch (e){
+    console.error(e); setBusy(btn, false);
+    toast("Não foi possível agendar. Verifique a internet e tente de novo."); return;
+  }
+  setBusy(btn, false);
+  ["booking-name","booking-date","booking-time","booking-phone","booking-address","booking-neighborhood","booking-desc"]
+    .forEach(function(id){ $(id).value = ""; });
+  $("booking-type").value = "studio";
+  $("delivery-fields").style.display = "none";
+  /* Confirmação na tela com botão de WhatsApp: abrir a janela sozinho
+     depois de salvar era bloqueado pelo navegador do celular. */
+  var local = type === "home" ? "A domicílio — " + address + ", " + neighborhood : "No estúdio";
+  $("booking-success-text").textContent =
+    name + ", seu pedido foi registrado para " + dateBR(date) + " às " + time + ".\n" + local +
+    "\n\nToque em \"Avisar no WhatsApp\" para a Lanny confirmar seu horário.";
+  var msg = "Olá Lanny, acabei de fazer um Agendamento no App!!\n" +
+    "Nome: " + name + "\nData: " + dateBR(date) + " às " + time + "\nLocal: " + local +
+    (desc ? "\nDescrição: " + desc : "");
+  $("booking-success-wa").href =
+    "https://wa.me/558599415246?text=" + encodeURIComponent(msg);
+  $("booking-success-modal").style.display = "flex";
+}
+function closeBookingSuccess(){
+  $("booking-success-modal").style.display = "none";
+  navigateToMainFromBooking();
+}
+
+/* ================= AGENDA (painel) ================= */
+function appointmentWhen(app){
+  var t = new Date((app.date || "") + "T" + (app.time || "00:00")).getTime();
+  return isNaN(t) ? 0 : t;
+}
+function setAgendaFilter(f){
+  agendaFilter = f;
+  document.querySelectorAll("[data-agenda-filter]").forEach(function(b){
+    b.classList.toggle("active", b.dataset.agendaFilter === f); });
+  renderAppointmentsList();
+}
+function onAgendaSearch(v){ agendaSearch = String(v || "").trim().toLowerCase(); renderAppointmentsList(); }
+function renderAgendaSummary(){
+  var el = $("agenda-summary"); if (!el) return;
+  if (!currentUser){ el.innerHTML = ""; return; }
+  var today = localISODate();
+  var in7 = localISODate(new Date(Date.now() + 7 * 86400000));
+  var hoje = listAppointments.filter(function(a){ return a.date === today; }).length;
+  var semana = listAppointments.filter(function(a){
+    return a.date >= today && a.date <= in7; }).length;
+  var month = currentMonthLocal();
+  var concluidosMes = completedAppointments.filter(function(c){
+    return String(c.dataConclusao || c.date || "").startsWith(month); });
+  var recebidoMes = concluidosMes.reduce(function(s, c){ return s + (parseFloat(c.valor) || 0); }, 0);
+  el.innerHTML =
+    '<div class="summary-card"><span>Agendados hoje</span><b>' + hoje + "</b><small>" + dateBR(today) + "</small></div>" +
+    '<div class="summary-card"><span>Próximos 7 dias</span><b>' + semana + "</b><small>incluindo hoje</small></div>" +
+    '<div class="summary-card"><span>Total na agenda</span><b>' + listAppointments.length + "</b><small>aguardando atendimento</small></div>" +
+    '<div class="summary-card"><span>Recebido no mês</span><b>R$ ' + money(recebidoMes) + "</b><small>" +
+      concluidosMes.length + " serviço(s) concluído(s)</small></div>";
+}
+function renderAppointmentsList(){
+  renderAgendaSummary();
+  var container = $("appointments-list"); if (!container) return;
+  if (!currentUser){ container.innerHTML = '<div class="empty">Faça login para ver os agendamentos.</div>'; return; }
+  var today = localISODate();
+  var filtered = listAppointments.filter(function(app){
+    if (agendaFilter === "today" && app.date !== today) return false;
+    if (agendaFilter === "upcoming" && !(app.date >= today)) return false;
+    if (agendaFilter === "past" && !(app.date < today)) return false;
+    if (agendaSearch){
+      var hay = ((app.name || "") + " " + (app.phone || "")).toLowerCase();
+      if (hay.indexOf(agendaSearch) === -1) return false;
+    }
+    return true;
+  });
+  if (!filtered.length){
+    container.innerHTML = '<div class="empty">' +
+      (listAppointments.length ? "Nenhum agendamento nesse filtro." : "Nenhum agendamento.") + "</div>";
+    return;
+  }
+  var sorted = filtered.slice().sort(function(a, b){
+    return appointmentWhen(a) - appointmentWhen(b); });
+  container.innerHTML = sorted.map(function(app){
+    var locationHtml = app.type === "home"
+      ? "<p><b>Local:</b> " + esc(app.address) + " - " + esc(app.neighborhood) + "</p>" : "";
+    var phoneClean = String(app.phone || "").replace(/\D/g, "");
+    var waLink = "https://wa.me/55" + phoneClean + "?text=" + encodeURIComponent("Olá " + app.name);
+    var todayBadge = app.date === today ? ' <span class="appointment-badge badge-today">Hoje</span>' : "";
+    return '<div class="appointment-card"><div class="appointment-card-header"><h5>' + esc(app.name) + todayBadge + "</h5>" +
+      '<span class="appointment-badge ' + (app.type === "home" ? "badge-home" : "badge-studio") + '">' +
+      (app.type === "home" ? "Domicílio" : "Estúdio") + "</span></div>" +
+      "<p><b>Data:</b> " + esc(dateBR(app.date)) + " às " + esc(app.time) + "</p>" +
+      "<p><b>WhatsApp:</b> +55 " + esc(app.phone) + "</p>" + locationHtml +
+      (app.desc ? "<p>" + esc(app.desc) + "</p>" : "") +
+      "<p><b>Valor:</b> R$ " + money(app.valor) + " | Cashback " + (app.cashbackPercent || 0) +
+      "% (R$ " + money(app.cashbackAmount) + ")</p>" +
+      '<div class="appointment-actions">' +
+      '<a class="mini-btn btn-wa" href="' + esc(waLink) + '" target="_blank" rel="noopener">WhatsApp</a>' +
+      '<button type="button" class="mini-btn btn-confirm" onclick="confirmarAgendamento(\'' + app.id + '\')">Confirmar</button>' +
+      '<button type="button" class="mini-btn btn-edit-app" onclick="openEditAppointmentModal(\'' + app.id + '\')">Editar</button>' +
+      '<button type="button" class="mini-btn btn-finish" onclick="concluirAgendamento(\'' + app.id + '\')">Concluir</button>' +
+      '<button type="button" class="mini-btn btn-outline" onclick="cancelarAgendamento(\'' + app.id + '\')">Cancelar</button>' +
+      "</div></div>";
+  }).join("");
+}
+function confirmarAgendamento(id){
+  var app = listAppointments.find(function(a){ return a.id === id; }); if (!app) return;
+  var msg = "Olá " + app.name + ", seu agendamento foi confirmado para " +
+    dateBR(app.date) + " às " + app.time + ". Te espero!";
+  window.open("https://wa.me/55" + String(app.phone || "").replace(/\D/g, "") +
+    "?text=" + encodeURIComponent(msg), "_blank");
+}
+async function concluirAgendamento(id){
+  if (!currentUser) return;
+  var app = listAppointments.find(function(a){ return a.id === id; }); if (!app) return;
+  var valorFinal = app.valor ? parseFloat(app.valor) : 0;
+  if (!valorFinal){
+    var digitado = await valueDialog("Valor recebido R$:");
+    if (digitado === null) return;
+    valorFinal = parseMoneyBR(digitado);
+    if (valorFinal < 0){ toast("Valor inválido"); return; }
+  }
+  var cashbackAmount = ((parseFloat(app.cashbackPercent) || 0) / 100) * valorFinal;
+  var dataConclusao = localISODate();
+  try {
+    await db.collection("appointments").doc(id).update(
+      { status: "completed", valor: valorFinal, cashbackAmount: cashbackAmount,
+        dataConclusao: dataConclusao });
+    if (!completedAppointments.some(function(c){ return c.id === id; }))
+      completedAppointments.push(Object.assign({}, app,
+        { valor: valorFinal, cashbackAmount: cashbackAmount,
+          dataConclusao: dataConclusao, status: "completed" }));
+    listAppointments = listAppointments.filter(function(a){ return a.id !== id; });
+    renderAppointmentsList(); renderFinanceiro();
+    toast("Atendimento concluído!");
+  } catch (e){ console.error(e); toast("Não foi possível concluir. Tente de novo."); }
+}
+async function cancelarAgendamento(id){
+  if (!currentUser) return;
+  var app = listAppointments.find(function(a){ return a.id === id; }); if (!app) return;
+  if (!await askDialog("Cancelar o agendamento de " + app.name + " (" +
+      dateBR(app.date) + " às " + app.time + ")?", "Cancelar agendamento")) return;
+  try {
+    await db.collection("appointments").doc(id).delete();
+    listAppointments = listAppointments.filter(function(a){ return a.id !== id; });
+    renderAppointmentsList();
+    toast("Agendamento cancelado.");
+  } catch (e){ console.error(e); toast("Não foi possível cancelar. Tente de novo."); }
+}
+async function reabrirConcluido(id){
+  if (!currentUser) return;
+  var item = completedAppointments.find(function(c){ return c.id === id; }); if (!item) return;
+  if (!await askDialog("Voltar o atendimento de " + item.name + " para a agenda?", "Reabrir")) return;
+  try {
+    await db.collection("appointments").doc(id).update({ status: "active" });
+    completedAppointments = completedAppointments.filter(function(c){ return c.id !== id; });
+    if (!listAppointments.some(function(a){ return a.id === id; }))
+      listAppointments.push(Object.assign({}, item, { status: "active" }));
+    renderAppointmentsList(); renderFinanceiro();
+    toast("Atendimento voltou para a agenda.");
+  } catch (e){ console.error(e); toast("Não foi possível reabrir. Tente de novo."); }
+}
+function openEditAppointmentModal(id){
+  var app = listAppointments.find(function(a){ return a.id === id; }); if (!app) return;
+  $("edit-app-id").value = app.id;
+  $("edit-app-name").value = app.name || "";
+  $("edit-app-date").value = app.date || "";
+  $("edit-app-time").value = app.time || "";
+  $("edit-app-phone").value = app.phone || "";
+  $("edit-app-type").value = app.type || "studio";
+  $("edit-app-address").value = app.address || "";
+  $("edit-app-neighborhood").value = app.neighborhood || "";
+  $("edit-app-desc").value = app.desc || "";
+  $("edit-app-valor").value = app.valor ? money(app.valor) : "";
+  $("edit-app-cashbackPercent").value = app.cashbackPercent || 0;
+  calcularCashbackSaldo();
+  toggleEditDeliveryFields();
+  $("edit-appointment-modal").style.display = "flex";
+}
+function calcularCashbackSaldo(){
+  var valorTotal = parseMoneyBR($("edit-app-valor").value);
+  var percent = clamp(parseMoneyBR($("edit-app-cashbackPercent").value), 0, 100);
+  $("edit-app-cashbackAmount").value = money((percent / 100) * valorTotal);
+}
+async function saveAppointmentChanges(){
+  var id = $("edit-app-id").value;
+  var name = $("edit-app-name").value.trim(), date = $("edit-app-date").value,
+      time = $("edit-app-time").value, phone = $("edit-app-phone").value.trim(),
+      type = $("edit-app-type").value;
+  if (!name || !date || !time){ toast("Preencha nome, data e hora"); return; }
+  if (phone && !validPhone(phone)){ toast("Confira o WhatsApp: DDD + número"); return; }
+  if (type === "home" && (!$("edit-app-address").value.trim() || !$("edit-app-neighborhood").value.trim())){
+    toast("Preencha o endereço completo"); return; }
+  var valor = Math.max(0, parseMoneyBR($("edit-app-valor").value));
+  var cashbackPercent = clamp(parseMoneyBR($("edit-app-cashbackPercent").value), 0, 100);
+  var updateData = {
+    name: name, date: date, time: time, phone: phone, type: type,
+    address: $("edit-app-address").value.trim(),
+    neighborhood: $("edit-app-neighborhood").value.trim(),
+    desc: $("edit-app-desc").value.trim(),
+    valor: valor, cashbackPercent: cashbackPercent,
+    cashbackAmount: (cashbackPercent / 100) * valor
+  };
+  var btn = $("save-appointment-btn");
+  setBusy(btn, true, "Salvando...");
+  try {
+    await db.collection("appointments").doc(id).update(updateData);
+    var index = listAppointments.findIndex(function(a){ return a.id === id; });
+    if (index !== -1) listAppointments[index] = Object.assign({}, listAppointments[index], updateData);
+    renderAppointmentsList(); renderFinanceiro(); closeEditModal();
+    toast("Agendamento salvo!");
+  } catch (e){ console.error(e); toast("Não foi possível salvar. Tente de novo."); }
+  setBusy(btn, false);
+}
+function closeEditModal(){ $("edit-appointment-modal").style.display = "none"; }
+
+/* ================= FINANCEIRO ================= */
+function setFinanceMonth(which){
+  $("finance-month-filter").value = which === "all" ? "" : currentMonthLocal();
+  renderFinanceiro();
+}
+function renderFinanceiro(){
+  var totalEl = $("total-receita-mes"), summaryEl = $("finance-summary");
+  if (!currentUser){
+    if (totalEl) totalEl.innerHTML = "Faça login para ver o financeiro.";
+    if (summaryEl) summaryEl.innerHTML = "";
+    return;
+  }
+  var monthFilter = ($("finance-month-filter") && $("finance-month-filter").value) || "";
+  /* Mês pelo dia do pagamento/conclusão (antes era pelo dia agendado) */
+  var filteredCompleted = completedAppointments.filter(function(c){
+    var ref = c.dataConclusao || c.date || "";
+    return !monthFilter || ref.startsWith(monthFilter);
+  }).slice().sort(function(a, b){
+    return String(b.dataConclusao || b.date || "").localeCompare(String(a.dataConclusao || a.date || ""));
+  });
+  var totalMes = filteredCompleted.reduce(function(s, c){ return s + (parseFloat(c.valor) || 0); }, 0);
+  var sangriasFiltradas = sangrias.filter(function(s){
+    return s.data && (!monthFilter || s.data.startsWith(monthFilter));
+  }).slice().sort(function(a, b){ return String(b.data).localeCompare(String(a.data)); });
+  var totalSangrias = sangriasFiltradas.reduce(function(s, i){ return s + (parseFloat(i.valor) || 0); }, 0);
+  var periodo = monthFilter ? "do mês" : "de todos os meses";
+  if (summaryEl) summaryEl.innerHTML =
+    '<div class="finance-stat"><span>Total bruto ' + periodo + "</span><b>R$ " + money(totalMes) + "</b></div>" +
+    '<div class="finance-stat"><span>Sangrias ' + periodo + "</span><b>R$ " + money(totalSangrias) + "</b></div>" +
+    '<div class="finance-stat liquido"><span>Saldo líquido ' + periodo + "</span><b>R$ " +
+      money(totalMes - totalSangrias) + "</b></div>";
+  if (totalEl) totalEl.innerHTML =
+    "Total bruto: R$ " + money(totalMes) + " &nbsp;|&nbsp; Sangrias: R$ " + money(totalSangrias) +
+    "<br>Saldo líquido: R$ " + money(totalMes - totalSangrias) +
+    " &nbsp;·&nbsp; " + filteredCompleted.length + " serviço(s) concluído(s)";
+  var sangriaDiv = $("lista-sangrias");
+  if (sangriaDiv){
+    sangriaDiv.innerHTML = '<p class="list-heading">Histórico de Sangrias</p>' +
+      (sangriasFiltradas.length ? sangriasFiltradas.map(function(s){
+        return '<div class="sangria-item"><span>R$ ' + money(s.valor) + " - " +
+          esc(s.desc || "Sem desc") + " (" + esc(dateBR(s.data)) + ")</span>" +
+          '<button type="button" class="mini-btn btn-danger" onclick="deletarSangria(\'' + s.id + '\')">Excluir</button></div>';
+      }).join("") : '<div class="empty" style="padding:14px">Nenhuma sangria no período.</div>');
+  }
+  var completedDiv = $("completed-list-finance");
+  if (completedDiv){
+    completedDiv.innerHTML = '<p class="list-heading">Serviços finalizados (período selecionado)</p>' +
+      (filteredCompleted.length ? filteredCompleted.map(function(c){
+        var local = c.type === "home" ? ((c.address || "") + " " + (c.neighborhood || "")) : "Estúdio";
+        return '<div class="completed-item" style="box-shadow:none;margin-top:12px">' +
+          "<div><b>" + esc(c.name) + "</b> - " + esc(dateBR(c.date)) + " " + esc(c.time) + "</div>" +
+          (c.dataConclusao ? "<div><b>Concluído em:</b> " + esc(dateBR(c.dataConclusao)) + "</div>" : "") +
+          "<div><b>Local:</b> " + esc(local) + "</div><div><b>Obs:</b> " + esc(c.desc || "Nenhuma obs") + "</div>" +
+          "<div><b>Valor Total:</b> R$ " + money(c.valor) + "</div>" +
+          "<div><b>Cashback:</b> " + (c.cashbackPercent || 0) + "% | Saldo: R$ " + money(c.cashbackAmount) + "</div>" +
+          '<div class="appointment-actions">' +
+          '<button type="button" class="mini-btn btn-wa" onclick="enviarComprovanteCompleto(\'' + c.id + '\')">Comprovante</button>' +
+          '<button type="button" class="mini-btn btn-edit-app" onclick="reabrirConcluido(\'' + c.id + '\')">Reabrir</button>' +
+          '<button type="button" class="mini-btn btn-danger" onclick="deletarConcluido(\'' + c.id + '\')">Deletar</button>' +
+          "</div></div>";
+      }).join("") : '<div class="empty" style="padding:14px">Nenhum serviço concluído no período.</div>');
+  }
+}
+function enviarComprovanteCompleto(id){
+  var item = completedAppointments.find(function(c){ return c.id === id; }); if (!item) return;
+  var local = item.type === "home" ? (item.address + ", " + item.neighborhood) : "Estúdio Lanny";
+  var msg = "✅ *PAGAMENTO CONFIRMADO!*\n\n*Nome:* " + item.name + "\n*Data:* " + dateBR(item.date) +
+    "\n*Hora:* " + item.time + "\n*Local:* " + local + "\n*Obs:* " + (item.desc || "Nenhuma") +
+    "\n*Valor Total:* R$ " + money(item.valor) +
+    "\n*Cashback %:* " + (item.cashbackPercent || 0) + "%" +
+    "\n*Saldo Cashback:* R$ " + money(item.cashbackAmount) +
+    "\n\nAgradecemos! 💄✨";
+  window.open("https://wa.me/55" + String(item.phone || "").replace(/\D/g, "") +
+    "?text=" + encodeURIComponent(msg), "_blank");
+}
+async function registrarSangria(){
+  if (!currentUser) return;
+  var valor = parseMoneyBR($("sangria-valor").value);
+  var desc = $("sangria-desc").value.trim();
+  var data = ($("sangria-data") && $("sangria-data").value) || localISODate();
+  if (valor <= 0){ toast("Valor inválido. Ex.: 100,00"); return; }
+  var newSangria = { valor: valor, desc: desc || "Retirada", data: data };
+  var btn = $("sangria-btn");
+  setBusy(btn, true, "Registrando...");
+  try {
+    var docRef = await db.collection("sangrias").add(newSangria);
+    if (!sangrias.some(function(s){ return s.id === docRef.id; }))
+      sangrias.unshift(Object.assign({ id: docRef.id }, newSangria));
+    $("sangria-valor").value = ""; $("sangria-desc").value = "";
+    if ($("sangria-data")) $("sangria-data").value = localISODate();
+    renderFinanceiro();
+    toast("Sangria registrada.");
+  } catch (e){ console.error(e); toast("Não foi possível registrar a sangria."); }
+  setBusy(btn, false);
+}
+async function deletarSangria(id){
+  if (!currentUser) return;
+  if (!await askDialog("Excluir esta sangria?", "Excluir")) return;
+  try {
+    await db.collection("sangrias").doc(id).delete();
+    sangrias = sangrias.filter(function(s){ return s.id !== id; });
+    renderFinanceiro(); toast("Sangria excluída.");
+  } catch (e){ console.error(e); toast("Não foi possível excluir. Ela continua registrada."); }
+}
+async function deletarConcluido(id){
+  if (!currentUser) return;
+  if (!await askDialog("Deletar este serviço concluído? Ele sai do financeiro.", "Deletar")) return;
+  try {
+    await db.collection("appointments").doc(id).delete();
+    completedAppointments = completedAppointments.filter(function(c){ return c.id !== id; });
+    renderFinanceiro(); renderAppointmentsList(); toast("Serviço deletado.");
+  } catch (e){ console.error(e); toast("Não foi possível deletar. Ele continua no financeiro."); }
+}
+
+/* ================= LOGIN ================= */
+function updateLoginLogoutMenu(){
+  var container = $("dynamic-login-logout"); if (!container) return;
+  container.innerHTML = currentUser
+    ? '<button type="button" class="panel-trigger-btn panel-access-btn" onclick="navigateToPanel()">PAINEL <span aria-hidden="true">&#8250;</span></button>' +
+      '<button type="button" class="panel-trigger-btn" onclick="logoutFirebase()">SAIR <span aria-hidden="true">&#8250;</span></button>'
+    : '<button type="button" class="panel-trigger-btn" id="login-trigger-btn" onclick="abrirModalLogin()">LOGIN <span aria-hidden="true">&#8250;</span></button>';
+}
+function loginErrorPT(err){
+  var code = (err && err.code) || "";
+  if (code.indexOf("invalid-email") !== -1) return "E-mail inválido. Confira e tente de novo.";
+  if (code.indexOf("user-not-found") !== -1 || code.indexOf("wrong-password") !== -1 ||
+      code.indexOf("invalid-credential") !== -1 || code.indexOf("invalid-login") !== -1)
+    return "E-mail ou senha incorretos.";
+  if (code.indexOf("too-many-requests") !== -1)
+    return "Muitas tentativas. Aguarde alguns minutos e tente de novo.";
+  if (code.indexOf("network") !== -1) return "Sem conexão. Verifique a internet e tente de novo.";
+  if (code.indexOf("user-disabled") !== -1) return "Esta conta foi desativada.";
+  return "Não foi possível entrar. Confira e-mail e senha e tente de novo.";
+}
+async function loginFirebase(){
+  var email = $("login-email").value.trim();
+  var password = $("login-password").value;
+  var errorDiv = $("login-error-msg");
+  if (!email || !password){ errorDiv.innerText = "Preencha e-mail e senha."; return; }
+  if (!auth){ errorDiv.innerText = "Sem conexão. Verifique a internet."; return; }
+  var btn = $("login-btn");
+  setBusy(btn, true, "Entrando...");
+  errorDiv.innerText = "";
+  try {
+    await auth.signInWithEmailAndPassword(email, password);
+    $("login-modal").style.display = "none";
+    $("login-email").value = ""; $("login-password").value = "";
+    closeSettingsMenu();
+    navigateToPanel();
+  } catch (err){ console.error(err); errorDiv.innerText = loginErrorPT(err); }
+  setBusy(btn, false);
+}
+async function logoutFirebase(){
+  try { if (auth) await auth.signOut(); }
+  catch (e){ console.error(e); toast("Não foi possível sair agora."); return; }
+  closeSettingsMenu();
+  toast("Saiu do painel.");
+  if ($("panel-screen").classList.contains("active")) navigateToMain();
+}
+function abrirModalLogin(){
+  closeSettingsMenu();
+  $("login-modal").style.display = "flex";
+  setTimeout(function(){ $("login-email").focus(); }, 50);
+}
+function fecharModalLogin(){ $("login-modal").style.display = "none"; }
+$("login-password").addEventListener("keydown", function(e){ if (e.key === "Enter") loginFirebase(); });
+$("login-email").addEventListener("keydown", function(e){
+  if (e.key === "Enter") $("login-password").focus(); });
+
+if (auth) auth.onAuthStateChanged(function(user){
+  currentUser = user;
+  updateLoginLogoutMenu();
+  var panelUserSpan = $("panel-user-email");
+  if (user){
+    if (panelUserSpan) panelUserSpan.innerText = user.email || "Logado";
+    renderManagerList("manager-makeup-list", listMakeup, "make");
+    renderManagerList("manager-hair-list", listHair, "hair");
+    startPrivateListeners();
+    if (!privateUnsubs.length) loadPrivateData();
+  } else {
+    stopPrivateListeners();
+    if (panelUserSpan) panelUserSpan.innerText = "";
+    listAppointments = []; completedAppointments = []; sangrias = [];
+    renderAppointmentsList(); renderFinanceiro();
+    if ($("panel-screen").classList.contains("active")) navigateToMain();
+  }
+});
+
+/* ================= NAVEGAÇÃO ================= */
+function showScreen(id){
+  ["main-screen","booking-screen","aboutme-screen","panel-screen"].forEach(function(s){
+    $(s).classList.toggle("active", s === id);
+  });
+  toggleFixedButtonsVisibility(id === "main-screen");
+  window.scrollTo(0, 0);
+}
+function toggleFixedButtonsVisibility(show){
+  $("fixed-booking-btn").classList.toggle("hidden-fixed", !show);
+  $("fixed-buttons-right").classList.toggle("hidden-fixed", !show);
+}
+function navigateToBooking(){
+  if ($("booking-date")) $("booking-date").min = localISODate();
+  showScreen("booking-screen");
+}
+function navigateToMainFromBooking(){ showScreen("main-screen"); }
+function navigateToAboutMe(){ closeSettingsMenu(); showScreen("aboutme-screen"); }
+function navigateToMainFromAbout(){ showScreen("main-screen"); }
+function navigateToPanel(){
+  if (!currentUser){ toast("Faça login no menu Ajustes."); abrirModalLogin(); return; }
+  showScreen("panel-screen");
+  renderAppointmentsList(); renderFinanceiro();
+  renderManagerList("manager-makeup-list", listMakeup, "make");
+  renderManagerList("manager-hair-list", listHair, "hair");
+}
+function navigateToMain(){ showScreen("main-screen"); }
+function openTab(evt, tabName){
+  document.querySelectorAll(".catalog-section").forEach(function(s){ s.classList.remove("active"); });
+  document.querySelectorAll(".tab-btn").forEach(function(b){
+    var on = b.dataset.catalogTab === tabName;
+    b.classList.toggle("active", on); b.setAttribute("aria-selected", on ? "true" : "false");
+  });
+  $(tabName).classList.add("active");
+}
+function switchPanelTab(evt, sectionId){
+  document.querySelectorAll(".panel-section").forEach(function(s){ s.classList.remove("active"); });
+  document.querySelectorAll(".panel-tab-btn").forEach(function(b){
+    b.classList.toggle("active", b.dataset.panelTab === sectionId); });
+  $(sectionId).classList.add("active");
+  if (sectionId === "panel-finance") renderFinanceiro();
+  if (sectionId === "panel-appointments") renderAppointmentsList();
+}
+function toggleSettingsMenu(){
+  var drawer = $("settings-drawer");
+  var open = drawer.classList.toggle("open");
+  $("drawer-overlay").style.display = open ? "block" : "none";
+  document.body.style.overflow = open ? "hidden" : "";
+}
+function closeSettingsMenu(){
+  $("settings-drawer").classList.remove("open");
+  $("drawer-overlay").style.display = "none";
+  if (modal.style.display !== "block") document.body.style.overflow = "";
+}
+function dismissNotification(e){
+  e.stopPropagation();
+  $("notification-bubble").classList.add("hidden-fixed");
+  navigateToPanel();
+}
+/* Teclado: Esc fecha o que estiver aberto; setas navegam na foto ampliada */
+document.addEventListener("keydown", function(e){
+  if (modal.style.display === "block"){
+    if (e.key === "Escape") closeFullscreen();
+    if (e.key === "ArrowRight") nextImage();
+    if (e.key === "ArrowLeft") prevImage();
+    return;
+  }
+  if (e.key !== "Escape") return;
+  if ($("confirm-modal").style.display === "flex") $("confirm-cancel").click();
+  else if ($("edit-appointment-modal").style.display === "flex") closeEditModal();
+  else if ($("login-modal").style.display === "flex") fecharModalLogin();
+  else if ($("booking-success-modal").style.display === "flex") closeBookingSuccess();
+  else if ($("settings-drawer").classList.contains("open")) closeSettingsMenu();
+});
+/* Tocar fora fecha os modais */
+["login-modal", "edit-appointment-modal", "booking-success-modal"].forEach(function(id){
+  $(id).addEventListener("click", function(e){
+    if (e.target !== $(id)) return;
+    if (id === "login-modal") fecharModalLogin();
+    else if (id === "edit-appointment-modal") closeEditModal();
+    else closeBookingSuccess();
+  });
+});
+function updateOfflineBar(){
+  $("offline-bar").classList.toggle("show", !navigator.onLine);
+}
+window.addEventListener("online", function(){ updateOfflineBar(); toast("Conexão restabelecida."); });
+window.addEventListener("offline", updateOfflineBar);
+
+document.addEventListener("DOMContentLoaded", function(){
+  /* Splash sai quando o catálogo carrega (no máximo em 2,5s) */
+  setTimeout(hideSplash, 2500);
+  $("drawer-overlay").addEventListener("click", closeSettingsMenu);
+  toggleFixedButtonsVisibility(true);
+  if ($("finance-month-filter")) $("finance-month-filter").value = currentMonthLocal();
+  if ($("sangria-data")) $("sangria-data").value = localISODate();
+  if ($("booking-date")) $("booking-date").min = localISODate();
+  updatePreview("company");
+  updateOfflineBar();
+  updateLoginLogoutMenu();
+  if (db) startPublicListeners(); else loadPublicData();
+  if (!publicUnsubs.length && db) loadPublicData();
+});
 </script>
 </body>
 </html>
