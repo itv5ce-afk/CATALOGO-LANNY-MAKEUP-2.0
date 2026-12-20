@@ -1470,6 +1470,10 @@ async function loadBookingDayAppointments(){
   bookingDayVerified = false;
   if (!date){ box.innerHTML = '<p class="empty-day">Escolha o dia para ver os horários já agendados.</p>'; refreshBookingMinuteOptions(); return; }
   if (!db){ box.innerHTML = '<p class="empty-day">Sem conexão com o Firebase. Não é possível verificar a disponibilidade.</p>'; refreshBookingMinuteOptions(); return; }
+  if (!currentUser){
+    box.innerHTML = '<p class="empty-day">A regra atual do Firebase deixa a agenda visível apenas para a administradora. Você pode solicitar um horário, mas ele precisa ser confirmado pela Lanny.</p>';
+    refreshBookingMinuteOptions(); return;
+  }
   box.innerHTML = '<p class="loading-day">Carregando horários do dia…</p>';
   try {
     var snap = await db.collection("appointments").where("date", "==", date).get();
@@ -1522,7 +1526,7 @@ function closeBookingTimePicker(){
 function setBookingTime(){
   var value = $("booking-time-hour").value + ":" + $("booking-time-minute").value;
   if (!$("booking-date").value){ toast("Escolha a data antes de definir o horário."); return; }
-  if (!bookingDayVerified){ toast("Aguarde a verificação da agenda para esse dia."); return; }
+  if (currentUser && !bookingDayVerified){ toast("Aguarde a verificação da agenda para esse dia."); return; }
   if (bookingDayAppointments.some(function(a){ return a.time === value; })){ toast("Esse horário já está agendado. Escolha outro."); return; }
   $("booking-time").value = value; $("booking-time-open").textContent = value; closeBookingTimePicker();
 }
@@ -1555,7 +1559,7 @@ async function processBooking(){
   if (date < localISODate()){ toast("Escolha uma data a partir de hoje"); return; }
   if (type === "home" && (!address || !neighborhood)){ toast("Preencha o endereço completo"); return; }
   if (!db){ toast("Sem conexão. Verifique a internet e tente de novo."); return; }
-  if (!bookingDayVerified){ toast("Não foi possível confirmar a disponibilidade. Escolha novamente a data e aguarde a consulta."); return; }
+  if (currentUser && !bookingDayVerified){ toast("Não foi possível confirmar a disponibilidade. Escolha novamente a data e aguarde a consulta."); return; }
   if (bookingDayAppointments.some(function(a){ return a.date === date && a.time === time; })){
     toast("Esse horário já está agendado. Escolha outro."); return;
   }
@@ -1571,29 +1575,39 @@ async function processBooking(){
   var waLink = "https://wa.me/558599415246?text=" + encodeURIComponent(msg);
   var btn = $("booking-submit-btn");
   setBusy(btn, true, "Agendando...");
-  /* Checa os registros antigos e grava o novo em um documento de ID fixo por
-     data/hora. A transação impede duas gravações simultâneas no mesmo horário. */
-  var slotId = "slot_" + date.replace(/-/g, "") + "_" + time.replace(":", "");
-  var slotRef = db.collection("appointments").doc(slotId);
+  /* Com as regras informadas, visitantes podem criar agendamentos, mas não
+     ler a coleção. A administradora autenticada pode conferir os horários e
+     usa uma trava transacional; o envio público mantém o formato original. */
   var savePromise;
   try {
-    savePromise = db.collection("appointments").where("date", "==", date).get().then(function(daySnap){
-      var slotOccupied = false;
-      daySnap.forEach(function(doc){ var item = doc.data();
-        if (doc.id !== slotId && activeBookingRecord(item) && item.time === time) slotOccupied = true;
-      });
-      if (slotOccupied) throw new Error("SLOT_TAKEN");
-      return db.runTransaction(function(transaction){
-        return transaction.get(slotRef).then(function(slotDoc){
-          if (slotDoc.exists) throw new Error("SLOT_TAKEN");
-          transaction.set(slotRef, newBooking);
-          return slotRef;
+    if (currentUser){
+      var slotId = "slot_" + date.replace(/-/g, "") + "_" + time.replace(":", "");
+      var slotRef = db.collection("appointments").doc(slotId);
+      savePromise = db.collection("appointments").where("date", "==", date).get().then(function(daySnap){
+        var slotOccupied = false;
+        daySnap.forEach(function(doc){ var item = doc.data();
+          if (doc.id !== slotId && activeBookingRecord(item) && item.time === time) slotOccupied = true;
+        });
+        if (slotOccupied) throw new Error("SLOT_TAKEN");
+        return db.runTransaction(function(transaction){
+          return transaction.get(slotRef).then(function(slotDoc){
+            if (slotDoc.exists) throw new Error("SLOT_TAKEN");
+            transaction.set(slotRef, newBooking);
+            return slotRef;
+          });
         });
       });
-    });
+    } else {
+      /* As regras autorizam create público, mas não read/update: ID fixo por
+         data e horário faz a segunda tentativa falhar como update não permitido. */
+      var publicSlotId = "slot_" + date.replace(/-/g, "") + "_" + time.replace(":", "");
+      savePromise = db.collection("appointments").doc(publicSlotId).set(newBooking).then(function(){
+        return { id: publicSlotId };
+      });
+    }
   } catch (e){
     console.error(e); setBusy(btn, false);
-    toast("Não foi possível iniciar a verificação da agenda."); return;
+    toast("Não foi possível iniciar o agendamento. Verifique a conexão com o Firebase."); return;
   }
   /* Abre o WhatsApp no mesmo toque do botão, como no código original. */
   var waWindow = null;
@@ -1608,7 +1622,7 @@ async function processBooking(){
     }
   } catch (e){
     console.error(e); setBusy(btn, false);
-    if (e && (e.message === "SLOT_TAKEN" || e.code === "SLOT_TAKEN")) { toast("Esse horário acabou de ser reservado. Escolha outro."); loadBookingDayAppointments(); }
+    if (e && (e.message === "SLOT_TAKEN" || e.code === "SLOT_TAKEN")) { toast("Esse horário já está reservado. Escolha outro."); loadBookingDayAppointments(); }
     else toast("Não foi possível verificar ou salvar o horário. Confira as permissões do Firebase e tente de novo.");
     return;
   }
