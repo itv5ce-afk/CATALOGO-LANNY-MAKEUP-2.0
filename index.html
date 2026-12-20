@@ -292,6 +292,21 @@ body:has(#splash-screen:not(.hidden)){overflow:hidden}
   bottom:calc(92px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 
+/* Seletor de horário próprio: controles permanecem dentro da tela em celulares */
+.time-picker-trigger{width:100%;min-height:var(--tap);padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--bg);text-align:left;font-size:16px;color:var(--ink)}
+.time-picker-overlay{position:fixed;inset:0;z-index:85;display:none;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:rgba(20,12,8,.65);backdrop-filter:blur(4px);overflow-y:auto}
+.time-picker-overlay.open{display:flex}
+.time-picker-card{width:min(100%,400px);max-height:calc(100dvh - 32px);overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:var(--shadow)}
+.time-picker-card h3{text-align:center;font-size:1.7rem}
+.time-picker-hint{text-align:center;margin:4px 0 14px}
+.time-picker-fields{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:10px}
+.time-picker-fields .form-group{min-width:0;margin-bottom:8px}
+.time-picker-fields select{width:100%;min-width:0;min-height:48px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:16px}
+.time-picker-colon{padding-bottom:18px;font-size:1.5rem;font-weight:700}
+.time-picker-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.time-picker-actions .save-btn{min-width:0;min-height:48px;padding:12px 8px}
+@media(max-width:360px){.time-picker-card{padding:18px}.time-picker-actions{grid-template-columns:1fr}}
+
 /* Foto ampliada */
 .fullscreen-modal{position:fixed;inset:0;background:rgba(8,5,4,.96);z-index:80;display:none}
 .lightbox-container{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
@@ -376,7 +391,10 @@ body:has(#splash-screen:not(.hidden)){overflow:hidden}
       <div class="form-group"><label for="booking-name">Nome Completo *</label><input type="text" id="booking-name" autocomplete="name" required></div>
       <div class="form-row">
         <div class="form-group"><label for="booking-date">Data *</label><input type="date" id="booking-date" required></div>
-        <div class="form-group"><label for="booking-time">Horário *</label><input type="time" id="booking-time" required></div>
+        <div class="form-group"><label for="booking-time-open">Horário *</label>
+          <input type="hidden" id="booking-time">
+          <button type="button" id="booking-time-open" class="time-picker-trigger" onclick="openBookingTimePicker()" aria-haspopup="dialog" aria-controls="booking-time-picker">Escolher horário</button>
+        </div>
       </div>
       <div class="form-group"><label for="booking-phone">WhatsApp *</label>
         <div class="phone-input-container"><span>+55</span><input type="tel" id="booking-phone" autocomplete="tel" inputmode="tel" oninput="maskPhone(this)" placeholder="(85) 99999-9999" required></div>
@@ -394,6 +412,23 @@ body:has(#splash-screen:not(.hidden)){overflow:hidden}
       <button type="submit" class="save-btn" id="booking-submit-btn">Agendar</button>
       <p class="field-hint" style="text-align:center;margin-top:10px">Ao finalizar o agendamento, o WhatsApp abrirá automaticamente com a mensagem pronta para enviar à Lanny.</p>
     </form>
+  </div>
+</div>
+
+<!-- Seletor responsivo de horário do agendamento -->
+<div id="booking-time-picker" class="time-picker-overlay" role="dialog" aria-modal="true" aria-labelledby="booking-time-title" aria-hidden="true">
+  <div class="time-picker-card">
+    <h3 id="booking-time-title">Definir horário</h3>
+    <p class="field-hint time-picker-hint">Escolha a hora e os minutos desejados.</p>
+    <div class="time-picker-fields">
+      <div class="form-group"><label for="booking-time-hour">Hora</label><select id="booking-time-hour" aria-label="Hora"></select></div>
+      <span class="time-picker-colon" aria-hidden="true">:</span>
+      <div class="form-group"><label for="booking-time-minute">Minuto</label><select id="booking-time-minute" aria-label="Minuto"></select></div>
+    </div>
+    <div class="time-picker-actions">
+      <button type="button" class="save-btn ghost" onclick="closeBookingTimePicker()">Cancelar</button>
+      <button type="button" class="save-btn" onclick="setBookingTime()">Definir</button>
+    </div>
   </div>
 </div>
 
@@ -1416,6 +1451,28 @@ function abrirGaleria(tipo, numFoto){
   input.click();
 }
 
+/* Seletor de horário do agendamento: grava HH:mm no campo já usado pelo Firebase */
+function initBookingTimePicker(){
+  var hour = $("booking-time-hour"), minute = $("booking-time-minute");
+  if (!hour || !minute) return;
+  hour.innerHTML = ""; minute.innerHTML = "";
+  for (var h = 0; h < 24; h++){ var ho = document.createElement("option"); ho.value = String(h).padStart(2,"0"); ho.textContent = ho.value; hour.appendChild(ho); }
+  for (var m = 0; m < 60; m++){ var mo = document.createElement("option"); mo.value = String(m).padStart(2,"0"); mo.textContent = mo.value; minute.appendChild(mo); }
+}
+function openBookingTimePicker(){
+  var value = $("booking-time").value;
+  if (value){ $("booking-time-hour").value = value.slice(0,2); $("booking-time-minute").value = value.slice(3,5); }
+  var modal = $("booking-time-picker"); modal.classList.add("open"); modal.setAttribute("aria-hidden","false");
+  setTimeout(function(){ $("booking-time-hour").focus(); },50);
+}
+function closeBookingTimePicker(){
+  var modal = $("booking-time-picker"); modal.classList.remove("open"); modal.setAttribute("aria-hidden","true"); $("booking-time-open").focus();
+}
+function setBookingTime(){
+  var value = $("booking-time-hour").value + ":" + $("booking-time-minute").value;
+  $("booking-time").value = value; $("booking-time-open").textContent = value; closeBookingTimePicker();
+}
+
 /* ================= AGENDAMENTO (cliente) ================= */
 function toggleDeliveryFields(){
   $("delivery-fields").style.display = $("booking-type").value === "home" ? "block" : "none";
@@ -1448,30 +1505,31 @@ async function processBooking(){
     address: address, neighborhood: neighborhood, desc: desc, valor: null,
     status: "active", createdAt: new Date(), cashbackPercent: 0, cashbackAmount: 0 };
   var local = type === "home" ? "A domicílio — " + address + ", " + neighborhood : "No estúdio";
-  var msg = "Olá Lanny, acabei de fazer um Agendamento no App!!\n" +
+  var msg = "Olá Lanny! Quero confirmar meu agendamento pelo catálogo.\n" +
     "http://da.gd/LS\n" +
     "Nome: " + name + "\nData: " + dateBR(date) + " às " + time + "\nLocal: " + local +
-    (desc ? "\nDescrição: " + desc : "");
+    (desc ? "\nServiço/observações: " + desc : "") +
+    "\n\nMeu pedido foi registrado no catálogo. Por favor, confirme este horário.";
   var waLink = "https://wa.me/558599415246?text=" + encodeURIComponent(msg);
   var btn = $("booking-submit-btn");
   setBusy(btn, true, "Agendando...");
-  /* Abre a janela do WhatsApp ainda no toque em "Agendar" (antes de
-     salvar), porque abrir depois da espera do Firebase é bloqueado
-     como pop-up pelo navegador do celular. Ela só recebe o link da
-     mensagem depois que o agendamento é salvo com sucesso; se salvar
-     falhar, a janela é fechada e nenhuma mensagem é enviada. */
+  /* Inicia o salvamento e abre o link wa.me imediatamente no mesmo toque.
+     A abertura síncrona mantém a ativação do usuário exigida pelos navegadores
+     móveis para encaminhar ao aplicativo WhatsApp, sem popup em branco. */
+  var savePromise;
+  try { savePromise = db.collection("appointments").add(newBooking); }
+  catch (e){
+    console.error(e); setBusy(btn, false);
+    toast("Não foi possível iniciar o agendamento. Verifique sua conexão."); return;
+  }
   var waWindow = null;
-  try { waWindow = window.open("", "_blank"); } catch (e) { waWindow = null; }
-  if (waWindow){
-    try {
-      waWindow.document.write("<title>Agendamento</title>" +
-        "<p style='font-family:sans-serif;text-align:center;margin-top:40vh'>" +
-        "Finalizando seu agendamento...<br>Abrindo o WhatsApp em seguida.</p>");
-      waWindow.document.close();
-    } catch (e) { /* janela em branco até o redirecionamento */ }
+  try { waWindow = window.open(waLink, "_blank"); } catch (e) { waWindow = null; }
+  if (!waWindow){
+    /* Fallback de navegação direta para navegadores que não permitem nova aba. */
+    try { window.location.href = waLink; } catch (e) { console.error(e); }
   }
   try {
-    var docRef = await db.collection("appointments").add(newBooking);
+    var docRef = await savePromise;
     if (currentUser && !listAppointments.some(function(a){ return a.id === docRef.id; })){
       listAppointments.push(Object.assign({ id: docRef.id }, newBooking));
       renderAppointmentsList();
@@ -1479,29 +1537,16 @@ async function processBooking(){
     }
   } catch (e){
     console.error(e); setBusy(btn, false);
-    if (waWindow && !waWindow.closed) waWindow.close();
     toast("Não foi possível agendar. Verifique a internet e tente de novo."); return;
   }
   setBusy(btn, false);
   ["booking-name","booking-date","booking-time","booking-phone","booking-address","booking-neighborhood","booking-desc"]
     .forEach(function(id){ $(id).value = ""; });
+  $("booking-time-open").textContent = "Escolher horário";
   $("booking-type").value = "studio";
   $("delivery-fields").style.display = "none";
-  /* Confirmação na tela fica como reserva, caso o navegador bloqueie
-     a abertura automática do WhatsApp. */
-  $("booking-success-text").textContent =
-    name + ", seu pedido foi registrado para " + dateBR(date) + " às " + time + ".\n" + local +
-    "\n\nO WhatsApp foi aberto automaticamente com a mensagem pronta: é só tocar em enviar para a Lanny confirmar seu horário." +
-    "\nSe o WhatsApp não abrir, toque em \"Avisar no WhatsApp\".";
-  $("booking-success-wa").href = waLink;
-  $("booking-success-modal").style.display = "flex";
-  /* Envio automático: leva a janela já aberta direto para a conversa
-     da Lanny com a mensagem preenchida. */
-  if (waWindow && !waWindow.closed){
-    waWindow.location.href = waLink;
-  } else {
-    try { window.open(waLink, "_blank"); } catch (e) { /* fica o botão da confirmação */ }
-  }
+  /* WhatsApp já foi aberto diretamente pelo toque do botão; não redirecionar
+     novamente após o await para evitar bloqueio pelo navegador. */
 }
 function closeBookingSuccess(){
   $("booking-success-modal").style.display = "none";
@@ -1953,12 +1998,14 @@ document.addEventListener("keydown", function(e){
     return;
   }
   if (e.key !== "Escape") return;
-  if ($("confirm-modal").style.display === "flex") $("confirm-cancel").click();
+  if ($("booking-time-picker").classList.contains("open")) closeBookingTimePicker();
+  else if ($("confirm-modal").style.display === "flex") $("confirm-cancel").click();
   else if ($("edit-appointment-modal").style.display === "flex") closeEditModal();
   else if ($("login-modal").style.display === "flex") fecharModalLogin();
   else if ($("booking-success-modal").style.display === "flex") closeBookingSuccess();
   else if ($("settings-drawer").classList.contains("open")) closeSettingsMenu();
 });
+$("booking-time-picker").addEventListener("click", function(e){ if (e.target === this) closeBookingTimePicker(); });
 /* Tocar fora fecha os modais */
 ["login-modal", "edit-appointment-modal", "booking-success-modal"].forEach(function(id){
   $(id).addEventListener("click", function(e){
@@ -1982,6 +2029,7 @@ document.addEventListener("DOMContentLoaded", function(){
   if ($("finance-month-filter")) $("finance-month-filter").value = currentMonthLocal();
   if ($("sangria-data")) $("sangria-data").value = localISODate();
   if ($("booking-date")) $("booking-date").min = localISODate();
+  initBookingTimePicker();
   updatePreview("company");
   updateOfflineBar();
   updateLoginLogoutMenu();
