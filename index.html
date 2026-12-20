@@ -425,12 +425,11 @@ body:has(#splash-screen:not(.hidden)){overflow:hidden}
 <div id="booking-time-picker" class="time-picker-overlay" role="dialog" aria-modal="true" aria-labelledby="booking-time-title" aria-hidden="true">
   <div class="time-picker-card">
     <h3 id="booking-time-title">Definir horário</h3>
-    <p class="field-hint time-picker-hint">Escolha a hora e os minutos desejados.</p>
-    <div id="booking-day-appointments" class="booking-day-appointments" aria-live="polite"><p class="empty-day">Escolha o dia para ver os horários já agendados.</p></div>
-    <div class="time-picker-fields">
-      <div class="form-group"><label for="booking-time-hour">Hora</label><select id="booking-time-hour" aria-label="Hora"></select></div>
-      <span class="time-picker-colon" aria-hidden="true">:</span>
-      <div class="form-group"><label for="booking-time-minute">Minuto</label><select id="booking-time-minute" aria-label="Minuto"></select></div>
+    <p class="field-hint time-picker-hint">Atendimento das 06:00 às 23:00. Escolha um horário para solicitar.</p>
+    <div id="booking-day-appointments" class="booking-day-appointments" aria-live="polite"><p class="empty-day">Escolha a data para carregar os horários.</p></div>
+    <div class="form-group">
+      <label for="booking-time-slot">Horários para solicitar (06:00–23:00)</label>
+      <select id="booking-time-slot" aria-label="Horários disponíveis" required></select>
     </div>
     <div class="time-picker-actions">
       <button type="button" class="save-btn ghost" onclick="closeBookingTimePicker()">Cancelar</button>
@@ -1458,76 +1457,78 @@ function abrirGaleria(tipo, numFoto){
   input.click();
 }
 
-/* Seletor de horário: exibe os agendamentos do dia e impede escolher horário ocupado. */
+/* Seletor de horários: expediente 06:00–23:00, em intervalos de 1 hora. */
 var bookingDayAppointments = [];
 var bookingDayVerified = false;
 var bookingDayLoadToken = 0;
+var bookingScheduleStart = 6, bookingScheduleEnd = 23;
 function activeBookingRecord(data){ return !data.status || data.status === "active"; }
 function escapeHTML(value){ return String(value == null ? "" : value).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;", "'":"&#39;"}[c]; }); }
+function bookingSlotId(date, time){ return "slot_" + date.replace(/-/g, "") + "_" + time.replace(":", ""); }
+function renderAvailableBookingTimes(){
+  var select = $("booking-time-slot"), date = $("booking-date").value, oldValue = $("booking-time").value;
+  if (!select) return;
+  select.innerHTML = "";
+  var placeholder = document.createElement("option"); placeholder.value = ""; placeholder.textContent = "Selecione um horário"; select.appendChild(placeholder);
+  for (var h = bookingScheduleStart; h <= bookingScheduleEnd; h++){
+    var time = String(h).padStart(2,"0") + ":00";
+    var occupied = bookingDayAppointments.some(function(a){ return a.time === time; });
+    if (occupied) continue;
+    var option = document.createElement("option"); option.value = time; option.textContent = time;
+    select.appendChild(option);
+  }
+  if (oldValue && Array.prototype.some.call(select.options, function(o){ return o.value === oldValue; })) select.value = oldValue;
+  if (select.options.length === 1){
+    var none = document.createElement("option"); none.disabled = true; none.value = "";
+    none.textContent = date && bookingDayVerified ? "Sem horários livres neste dia" : "Escolha uma data para ver os horários";
+    select.appendChild(none);
+  }
+}
 async function loadBookingDayAppointments(){
   var date = $("booking-date").value, box = $("booking-day-appointments"), token = ++bookingDayLoadToken;
-  bookingDayAppointments = [];
-  bookingDayVerified = false;
-  if (!date){ box.innerHTML = '<p class="empty-day">Escolha o dia para ver os horários já agendados.</p>'; refreshBookingMinuteOptions(); return; }
-  if (!db){ box.innerHTML = '<p class="empty-day">Sem conexão com o Firebase. Não é possível verificar a disponibilidade.</p>'; refreshBookingMinuteOptions(); return; }
+  bookingDayAppointments = []; bookingDayVerified = false;
+  if (!date){ box.innerHTML = '<p class="empty-day">Escolha a data para carregar os horários.</p>'; renderAvailableBookingTimes(); return; }
+  if (!db){ box.innerHTML = '<p class="empty-day">Sem conexão com o Firebase. Não é possível consultar a disponibilidade.</p>'; renderAvailableBookingTimes(); return; }
   if (!currentUser){
-    box.innerHTML = '<p class="empty-day">A regra atual do Firebase deixa a agenda visível apenas para a administradora. Você pode solicitar um horário, mas ele precisa ser confirmado pela Lanny.</p>';
-    refreshBookingMinuteOptions(); return;
+    box.innerHTML = '<p class="empty-day">A agenda é privada pelas regras atuais do Firebase, então não consigo confirmar quais horários estão livres. Você pode solicitar uma opção entre 06:00 e 23:00; a Lanny confirma se ainda está disponível.</p>';
+    renderAvailableBookingTimes(); return;
   }
-  box.innerHTML = '<p class="loading-day">Carregando horários do dia…</p>';
+  box.innerHTML = '<p class="loading-day">Consultando horários do dia…</p>';
   try {
     var snap = await db.collection("appointments").where("date", "==", date).get();
     if (token !== bookingDayLoadToken) return;
     snap.forEach(function(doc){ var data = doc.data(); if (activeBookingRecord(data)) bookingDayAppointments.push(Object.assign({id:doc.id}, data)); });
     bookingDayVerified = true;
     bookingDayAppointments.sort(function(a,b){ return String(a.time || "").localeCompare(String(b.time || "")); });
-    if (!bookingDayAppointments.length) box.innerHTML = '<p class="empty-day">Nenhum horário agendado neste dia.</p>';
-    else box.innerHTML = '<h4>Já agendados em ' + escapeHTML(dateBR(date)) + '</h4><ul>' + bookingDayAppointments.map(function(a){ return '<li><strong>' + escapeHTML(a.time || "Horário não informado") + '</strong> — ' + escapeHTML(a.name || "Cliente") + '</li>'; }).join("") + '</ul>';
+    var daySlots = bookingDayAppointments.filter(function(a){ return a.time >= "06:00" && a.time <= "23:00"; });
+    if (!daySlots.length) box.innerHTML = '<p class="empty-day">Nenhum horário ocupado no expediente deste dia.</p>';
+    else box.innerHTML = '<h4>Horários já ocupados em ' + escapeHTML(dateBR(date)) + '</h4><ul>' + daySlots.map(function(a){ return '<li><strong>' + escapeHTML(a.time) + '</strong> — ' + escapeHTML(a.name || "Cliente") + '</li>'; }).join("") + '</ul>';
   } catch (e){
     console.error(e);
     if (token !== bookingDayLoadToken) return;
-    box.innerHTML = '<p class="empty-day">Não foi possível consultar a agenda. O Firebase precisa permitir a leitura dos agendamentos para verificar os horários.</p>';
+    box.innerHTML = '<p class="empty-day">Não foi possível consultar a disponibilidade com as permissões atuais do Firebase.</p>';
   }
-  refreshBookingMinuteOptions();
-}
-function refreshBookingMinuteOptions(){
-  var hour = $("booking-time-hour"), minute = $("booking-time-minute");
-  if (!hour || !minute) return;
-  var previous = minute.value, chosenHour = hour.value;
-  Array.prototype.forEach.call(minute.options, function(option){
-    var time = chosenHour + ":" + option.value;
-    option.disabled = bookingDayAppointments.some(function(a){ return a.time === time; });
-  });
-  if (minute.selectedOptions.length && minute.selectedOptions[0].disabled){
-    var available = Array.prototype.find.call(minute.options, function(option){ return !option.disabled; });
-    if (available) minute.value = available.value;
-  } else if (previous && Array.prototype.some.call(minute.options, function(option){ return option.value === previous && !option.disabled; })) minute.value = previous;
+  renderAvailableBookingTimes();
 }
 function initBookingTimePicker(){
-  var hour = $("booking-time-hour"), minute = $("booking-time-minute");
-  if (!hour || !minute) return;
-  hour.innerHTML = ""; minute.innerHTML = "";
-  for (var h = 0; h < 24; h++){ var ho = document.createElement("option"); ho.value = String(h).padStart(2,"0"); ho.textContent = ho.value; hour.appendChild(ho); }
-  for (var m = 0; m < 60; m++){ var mo = document.createElement("option"); mo.value = String(m).padStart(2,"0"); mo.textContent = mo.value; minute.appendChild(mo); }
-  hour.addEventListener("change", refreshBookingMinuteOptions);
-  minute.addEventListener("change", refreshBookingMinuteOptions);
-  $("booking-date").addEventListener("change", loadBookingDayAppointments);
+  $("booking-date").addEventListener("change", function(){ $("booking-time").value = ""; $("booking-time-open").textContent = "Escolher horário"; loadBookingDayAppointments(); });
+  renderAvailableBookingTimes();
 }
 function openBookingTimePicker(){
-  var value = $("booking-time").value;
-  if (value){ $("booking-time-hour").value = value.slice(0,2); $("booking-time-minute").value = value.slice(3,5); }
   var modal = $("booking-time-picker"); modal.classList.add("open"); modal.setAttribute("aria-hidden","false");
+  renderAvailableBookingTimes();
   loadBookingDayAppointments();
-  setTimeout(function(){ $("booking-time-hour").focus(); },50);
+  setTimeout(function(){ $("booking-time-slot").focus(); },50);
 }
 function closeBookingTimePicker(){
   var modal = $("booking-time-picker"); modal.classList.remove("open"); modal.setAttribute("aria-hidden","true"); $("booking-time-open").focus();
 }
 function setBookingTime(){
-  var value = $("booking-time-hour").value + ":" + $("booking-time-minute").value;
+  var value = $("booking-time-slot").value;
   if (!$("booking-date").value){ toast("Escolha a data antes de definir o horário."); return; }
-  if (currentUser && !bookingDayVerified){ toast("Aguarde a verificação da agenda para esse dia."); return; }
-  if (bookingDayAppointments.some(function(a){ return a.time === value; })){ toast("Esse horário já está agendado. Escolha outro."); return; }
+  if (!value){ toast("Selecione um horário entre 06:00 e 23:00."); return; }
+  if (value < "06:00" || value > "23:00"){ toast("O expediente é das 06:00 às 23:00."); return; }
+  if (bookingDayAppointments.some(function(a){ return a.time === value; })){ toast("Esse horário já está ocupado. Escolha outro."); renderAvailableBookingTimes(); return; }
   $("booking-time").value = value; $("booking-time-open").textContent = value; closeBookingTimePicker();
 }
 
@@ -1575,14 +1576,14 @@ async function processBooking(){
   var waLink = "https://wa.me/558599415246?text=" + encodeURIComponent(msg);
   var btn = $("booking-submit-btn");
   setBusy(btn, true, "Agendando...");
-  /* Com as regras informadas, visitantes podem criar agendamentos, mas não
-     ler a coleção. A administradora autenticada pode conferir os horários e
-     usa uma trava transacional; o envio público mantém o formato original. */
+  /* Admin verifica conflitos antigos e escreve o slot fixo em transação.
+     Para visitantes, create público com ID fixo: o Firebase nega duplicatas,
+     pois a segunda gravação exige update, proibido pelas regras fornecidas. */
   var savePromise;
+  var slotId = bookingSlotId(date, time);
+  var slotRef = db.collection("appointments").doc(slotId);
   try {
     if (currentUser){
-      var slotId = "slot_" + date.replace(/-/g, "") + "_" + time.replace(":", "");
-      var slotRef = db.collection("appointments").doc(slotId);
       savePromise = db.collection("appointments").where("date", "==", date).get().then(function(daySnap){
         var slotOccupied = false;
         daySnap.forEach(function(doc){ var item = doc.data();
@@ -1598,16 +1599,11 @@ async function processBooking(){
         });
       });
     } else {
-      /* As regras autorizam create público, mas não read/update: ID fixo por
-         data e horário faz a segunda tentativa falhar como update não permitido. */
-      var publicSlotId = "slot_" + date.replace(/-/g, "") + "_" + time.replace(":", "");
-      savePromise = db.collection("appointments").doc(publicSlotId).set(newBooking).then(function(){
-        return { id: publicSlotId };
-      });
+      savePromise = slotRef.set(newBooking).then(function(){ return {id:slotId}; });
     }
   } catch (e){
     console.error(e); setBusy(btn, false);
-    toast("Não foi possível iniciar o agendamento. Verifique a conexão com o Firebase."); return;
+    toast("Não foi possível iniciar o agendamento no Firebase."); return;
   }
   /* Abre o WhatsApp no mesmo toque do botão, como no código original. */
   var waWindow = null;
@@ -1629,6 +1625,8 @@ async function processBooking(){
   setBusy(btn, false);
   ["booking-name","booking-date","booking-time","booking-phone","booking-address","booking-neighborhood","booking-desc"]
     .forEach(function(id){ $(id).value = ""; });
+  $("booking-time-slot").value = "";
+  bookingDayAppointments = []; bookingDayVerified = false;
   $("booking-time-open").textContent = "Escolher horário";
   $("booking-type").value = "studio";
   $("delivery-fields").style.display = "none";
